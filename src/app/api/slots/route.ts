@@ -2,7 +2,7 @@ export const maxDuration = 60;
 
 import { NextResponse } from "next/server";
 import { getDb, resolveClassGroupDetails, syncMentorSubjectsAndClasses, type QueryFailure } from "@/lib/db";
-import { isCohortMatch, isTimeSlotOverlap } from "@/lib/utils";
+import { isCohortMatch, isTimeSlotOverlap, isSameSemester } from "@/lib/utils";
 import { requireAuth } from "@/lib/authGuard";
 import { generateId } from "@/lib/id";
 import { cacheGet, cacheSet, cacheDel } from "@/lib/simpleCache";
@@ -18,6 +18,7 @@ export async function GET(request: Request) {
     const mentorId = searchParams.get("mentorId");
     const classGroup = searchParams.get("classGroup");
     const day = searchParams.get("day");
+    const semester = searchParams.get("semester");
 
     let sql = "SELECT * FROM slots WHERE 1=1";
     const params: any[] = [];
@@ -38,11 +39,15 @@ export async function GET(request: Request) {
       sql += " AND day = ?";
       params.push(day);
     }
+    if (semester) {
+      sql += " AND (semester = ? OR semester IS NULL)";
+      params.push(semester);
+    }
 
     sql += " ORDER BY day, time ASC";
 
     // Cache key encodes all filter params — only cache simple college/mentor-scoped reads
-    const cacheKey = `slots:${collegeId ?? ""}:${mentorId ?? ""}:${classGroup ?? ""}:${day ?? ""}`;
+    const cacheKey = `slots:${collegeId ?? ""}:${mentorId ?? ""}:${classGroup ?? ""}:${day ?? ""}:${semester ?? ""}`;
     const cached = cacheGet(cacheKey);
     if (cached) return NextResponse.json(cached);
     const slots = await db.all(sql, ...params);
@@ -167,7 +172,10 @@ export async function POST(request: Request) {
 
     const newId = generateId("s");
 
-    const { department, semester, year } = await resolveClassGroupDetails(db, cleanClassGroup);
+    const resolvedDetails = await resolveClassGroupDetails(db, cleanClassGroup);
+    const department = body.department || resolvedDetails.department;
+    const semester = body.semester || resolvedDetails.semester;
+    const year = body.year || resolvedDetails.year;
 
     await db.run(
       "INSERT INTO slots (id, mentorId, day, time, course, location, shift, classGroup, semester, year, department, college_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -231,6 +239,7 @@ export async function DELETE(request: Request) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     const classGroup = searchParams.get("classGroup");
+    const semester = searchParams.get("semester");
     const collegeId = searchParams.get("college_id") || searchParams.get("collegeId") || auth?.user?.college_id;
     const actorName = auth?.user?.name || searchParams.get("actorName") || "System";
     const actorRole = auth?.user?.role || searchParams.get("actorRole") || "User";
@@ -263,8 +272,8 @@ export async function DELETE(request: Request) {
       const normBaseCG = baseCG.replace(/[^a-z0-9]/g, "");
 
       const allSlots = collegeId
-        ? await db.all("SELECT id, classGroup, course, college_id FROM slots WHERE college_id = ?", collegeId)
-        : await db.all("SELECT id, classGroup, course, college_id FROM slots");
+        ? await db.all("SELECT id, classGroup, course, semester, college_id FROM slots WHERE college_id = ?", collegeId)
+        : await db.all("SELECT id, classGroup, course, semester, college_id FROM slots");
 
       const matchedSlotIds = allSlots.filter(s => {
         const cg = s.classGroup || (s as any).classgroup;
@@ -275,13 +284,16 @@ export async function DELETE(request: Request) {
         const sNormBase = sBase.replace(/[^a-z0-9]/g, "");
 
         // Match exact, normalized base, or semantic cohort match (e.g. III BCA <-> BCA - Semester 5)
-        return (
+        const matchesCohort = (
           sCG === cleanCG ||
           sNorm === normCG ||
           sBase === baseCG ||
           sNormBase === normBaseCG ||
           isCohortMatch(cg, classGroup)
         );
+        if (!matchesCohort) return false;
+        if (semester && s.semester && !isSameSemester(s.semester, semester)) return false;
+        return true;
       }).map(s => s.id);
 
       if (matchedSlotIds.length === 0) {

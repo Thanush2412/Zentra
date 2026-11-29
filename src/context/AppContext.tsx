@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { resolveClassGroupDetailsFromState, isCohortMatch, normalizeRoleValue } from "@/lib/utils";
+import { resolveClassGroupDetailsFromState, isCohortMatch, normalizeRoleValue, isSameSemester } from "@/lib/utils";
 import { useToast } from "@/context/ToastContext";
 import { apiFetch, setClientCsrfToken } from "@/lib/apiFetch";
 import { roleGrantsSuperAdmin } from "@/lib/superadmin";
@@ -560,7 +560,7 @@ interface AppContextProps {
     previewSlots?: any[]; 
     unscheduled?: Array<{ subject: string; hours: number }> 
   }>;
-  clearTimetable: (classGroup: string) => Promise<{ success: boolean; message: string; count?: number }>;
+  clearTimetable: (classGroup: string, semester?: string) => Promise<{ success: boolean; message: string; count?: number }>;
   createSubject: (subject: Omit<Subject, "id">) => Promise<{ success: boolean; message: string }>;
   updateSubject: (subject: Subject) => Promise<{ success: boolean; message: string }>;
   deleteSubject: (id: string) => Promise<{ success: boolean; message: string }>;
@@ -2842,19 +2842,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const clearTimetable = async (classGroup: string): Promise<{ success: boolean; message: string; count?: number }> => {
+  const clearTimetable = async (classGroup: string, semester?: string): Promise<{ success: boolean; message: string; count?: number }> => {
     try {
       const actorName = currentCAM?.name || currentKAM?.name || "System";
       const actorRole = currentRole === "cm" ? "Campus Manager" : "Key Account Manager";
       const targetCollegeId = currentCAM?.college_id || activeCollegeId || "";
+      const semParam = semester ? `&semester=${encodeURIComponent(semester)}` : "";
 
-      const res = await fetch(`/api/slots?classGroup=${encodeURIComponent(classGroup)}&college_id=${encodeURIComponent(targetCollegeId)}&actorName=${encodeURIComponent(actorName)}&actorRole=${encodeURIComponent(actorRole)}`, {
+      const res = await fetch(`/api/slots?classGroup=${encodeURIComponent(classGroup)}&college_id=${encodeURIComponent(targetCollegeId)}&actorName=${encodeURIComponent(actorName)}&actorRole=${encodeURIComponent(actorRole)}${semParam}`, {
         method: "DELETE"
       });
       const data = await res.json();
       if (data.success) {
         if (data.count === undefined || data.count > 0) {
-          setSlots(prev => prev.filter(s => !(s.classGroup && (s.classGroup.toLowerCase() === classGroup.toLowerCase() || isCohortMatch(s.classGroup, classGroup)) && (!targetCollegeId || s.college_id === targetCollegeId))));
+          setSlots(prev => prev.filter(s => {
+            const matchesCollege = !targetCollegeId || s.college_id === targetCollegeId;
+            const matchesCG = s.classGroup && (s.classGroup.toLowerCase() === classGroup.toLowerCase() || isCohortMatch(s.classGroup, classGroup));
+            if (!matchesCollege || !matchesCG) return true;
+            if (semester && s.semester && !isSameSemester(s.semester, semester)) return true;
+            return false;
+          }));
         }
         return { success: true, count: data.count ?? 0, message: data.message || `Timetable for ${classGroup} cleared successfully.` };
       } else {

@@ -13662,18 +13662,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     const isGenTab = timetableSubTab === "generate";
     const fallbackGroup = selectedCohortCourse && selectedCohortSem ? `${selectedCohortCourse} - ${selectedCohortSem}` : (selectedCohortCourse || "");
     const targetGroup = targetGroupArg || (isGenTab ? (genClassGroup || viewerClassGroup || fallbackGroup) : (viewerClassGroup || fallbackGroup));
+    const targetSem = isGenTab ? genSelectedSemester : selectedCohortSem;
     if (!targetGroup) {
       toast("Please select a course or cohort name first.", "warning");
       return;
     }
-    if (await showConfirm({ title: "Clear Timetable", message: `Are you sure you want to delete and clear the entire timetable for "${targetGroup}"? This will permanently release all scheduled periods and cannot be undone.`, danger: true, confirmLabel: "Clear Timetable" })) {
+    const semNotice = targetSem ? ` (${targetSem})` : "";
+    if (await showConfirm({ title: "Clear Timetable", message: `Are you sure you want to delete and clear the timetable for "${targetGroup}"${semNotice}? This will permanently release all scheduled periods for this semester and cannot be undone.`, danger: true, confirmLabel: "Clear Timetable" })) {
       try {
-        const res = await clearTimetable(targetGroup);
+        const res = await clearTimetable(targetGroup, targetSem);
         if (res.success) {
           if (res.count === 0) {
-            toast(`No timetable slots found to clear for ${targetGroup}.`, "info");
+            toast(`No timetable slots found to clear for ${targetGroup}${semNotice}.`, "info");
           } else {
-            toast(`Successfully cleared ${res.count || "all"} slots for ${targetGroup}.`, "success");
+            toast(`Successfully cleared ${res.count || "all"} slots for ${targetGroup}${semNotice}.`, "success");
           }
           // clearTimetable already surgically filters slots state — no refreshData needed
         } else {
@@ -21950,9 +21952,16 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             });
 
             const finalSemesters = trackerSemesters.length > 0 ? trackerSemesters : standardSemesters;
+            const defaultActiveSem = finalSemesters.find(s => {
+              return collegeStudents.some(st => {
+                const matchesCourse = matchesCourseName(st.department || st.classGroup || "", activeDept, selectedCourseObj?.code);
+                return matchesCourse && isSameSemester(st.semester, s);
+              });
+            }) || finalSemesters[0] || "Semester 2";
+
             const activeSemester = (camTrackerSemester && finalSemesters.includes(camTrackerSemester))
               ? camTrackerSemester
-              : finalSemesters[0] || "Semester 1";
+              : defaultActiveSem;
 
             // Step 3: Subjects from DB filtered by dept + semester & ONLY Skill Subjects (with graceful fallback)
             const allDeptSemSubjects = subjectsList.filter(
@@ -21985,15 +21994,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
               if (!activeSemester || activeSemester === "ALL") return true;
 
-              const sSem = (s.semester || (s.classGroup ? s.classGroup.match(/Semester\s*\d+/i)?.[0] : "") || "").trim().toLowerCase();
+              const sSem = (s.semester || "").trim().toLowerCase();
               const semLower = activeSemester.trim().toLowerCase();
               const semNum = semLower.match(/\d+/)?.[0];
               const sSemNum = sSem.match(/\d+/)?.[0];
 
-              if (sSem === semLower) return true;
-              if (semNum && (sSem.includes(`semester ${semNum}`) || sSem.includes(`sem ${semNum}`))) return true;
+              if (sSem) {
+                if (sSemNum && semNum) return sSemNum === semNum;
+                return sSem === semLower || isSameSemester(s.semester, activeSemester);
+              }
+
               if (semNum && sClass.toLowerCase().includes(`semester ${semNum}`)) return true;
-              if (semNum && sSemNum && sSemNum === semNum) return true;
               if (semNum) {
                 const yrNum = Math.ceil(parseInt(semNum, 10) / 2);
                 const romanYears = ["", "i", "ii", "iii", "iv"];
