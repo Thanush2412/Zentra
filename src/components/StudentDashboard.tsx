@@ -685,8 +685,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     const num = parseInt(year.replace(/[^0-9]/g, ""), 10);
     const ordinalMap = ["", "1st Year", "2nd Year", "3rd Year", "4th Year"];
     const yearDisplay = ordinalMap[num] || year;
+    const effectiveSem = currentStudent?.semester || semester;
 
-    return { course: department, shift, sem: semester, year: yearDisplay };
+    return { course: department, shift, sem: effectiveSem, year: yearDisplay };
   };
 
   const studentClassDetails = getStudentClassDetails(currentStudent?.classGroup);
