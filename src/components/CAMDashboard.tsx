@@ -11474,14 +11474,33 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     if (!course) return activeBatches[0] || "";
     const sh = targetShift || viewerShift;
 
-    // 1. Try to find a batch in activeBatches matching course, sem, and specifically the target shift
-    const matchWithShift = activeBatches.find(cg => {
+    const isBatchSemMatch = (cg: string) => {
+      if (!sem) return true;
+      const hasSlot = collegeSlots.some(s => (s.classGroup === cg || isCohortMatch(s.classGroup, cg)) && isSameSemester(s.semester, sem));
+      if (hasSlot) return true;
+      const hasStudent = collegeStudents.some(st => (st.classGroup === cg || isCohortMatch(st.classGroup, cg)) && isSameSemester(st.semester, sem));
+      if (hasStudent) return true;
+      const semNum = parseInt(sem.replace(/\D/g, ""), 10);
+      const targetYear = semNum ? Math.ceil(semNum / 2) : 0;
+      const raw = cg.trim().toLowerCase();
+      let cgYear = 0;
+      if (raw.startsWith("i ") || raw.startsWith("i-") || raw.startsWith("1st") || raw.includes("year 1") || raw.includes("yr 1")) cgYear = 1;
+      else if (raw.startsWith("ii ") || raw.startsWith("ii-") || raw.startsWith("2nd") || raw.includes("year 2") || raw.includes("yr 2")) cgYear = 2;
+      else if (raw.startsWith("iii ") || raw.startsWith("iii-") || raw.startsWith("3rd") || raw.includes("year 3") || raw.includes("yr 3")) cgYear = 3;
+      else if (raw.startsWith("iv ") || raw.startsWith("iv-") || raw.startsWith("4th") || raw.includes("year 4") || raw.includes("yr 4")) cgYear = 4;
+      return targetYear > 0 && cgYear === targetYear;
+    };
+
+    const isBatchCourseMatch = (cg: string) => {
       const slot = collegeSlots.find(s => s.classGroup === cg);
       const c = slot?.department || getCourseFromClassGroup(cg);
-      if (c !== course) return false;
+      return c === course || isSubjectNameMatch(c, course);
+    };
 
-      const s = slot?.semester || getSemesterFromClassGroup(cg);
-      if (sem && s !== sem) return false;
+    // 1. Try to find a batch in activeBatches matching course, sem, and specifically the target shift
+    const matchWithShift = activeBatches.find(cg => {
+      if (!isBatchCourseMatch(cg)) return false;
+      if (!isBatchSemMatch(cg)) return false;
 
       const cgLower = cg.toLowerCase();
       const hasShiftSlots = collegeSlots.some(sl => sl.classGroup === cg && (sl.shift || "general").toLowerCase() === sh.toLowerCase());
@@ -11495,22 +11514,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     if (matchWithShift) return matchWithShift;
 
     // 2. Fallback to any batch matching course and sem
-    const matchCourseSem = activeBatches.find(cg => {
-      const slot = collegeSlots.find(s => s.classGroup === cg);
-      const c = slot?.department || getCourseFromClassGroup(cg);
-      if (c !== course) return false;
-      const s = slot?.semester || getSemesterFromClassGroup(cg);
-      if (sem && s !== sem) return false;
-      return true;
-    });
+    const matchCourseSem = activeBatches.find(cg => isBatchCourseMatch(cg) && isBatchSemMatch(cg));
     if (matchCourseSem) return matchCourseSem;
 
     // 3. Fallback to any batch matching course
-    const matchCourseOnly = activeBatches.find(cg => {
-      const slot = collegeSlots.find(s => s.classGroup === cg);
-      const c = slot?.department || getCourseFromClassGroup(cg);
-      return c === course;
-    });
+    const matchCourseOnly = activeBatches.find(cg => isBatchCourseMatch(cg));
     return matchCourseOnly || activeBatches[0] || "";
   };
 
@@ -11529,21 +11537,25 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       }
       setSelectedCohortCourse(defaultCourse);
 
-      // Get sems for this defaultCourse
-      const semsForCourse = activeBatches
-        .filter(cg => {
-          const slot = collegeSlots.find(s => s.classGroup === cg);
-          const c = slot?.department || getCourseFromClassGroup(cg);
-          return c === defaultCourse;
-        })
-        .map(cg => {
-          const slot = collegeSlots.find(s => s.classGroup === cg);
-          return slot?.semester || getSemesterFromClassGroup(cg);
-        });
+      // Get sems for this defaultCourse from slots and students
+      const semsForCourse = Array.from(new Set([
+        ...collegeSlots
+          .filter(s => {
+            const c = s.department || getCourseFromClassGroup(s.classGroup || "");
+            return c === defaultCourse || (c ? isSubjectNameMatch(c, defaultCourse) : false);
+          })
+          .map(s => s.semester),
+        ...collegeStudents
+          .filter(st => {
+            const c = st.department || getCourseFromClassGroup(st.classGroup || "");
+            return c === defaultCourse || (c ? isSubjectNameMatch(c, defaultCourse) : false);
+          })
+          .map(st => st.semester)
+      ])).filter((s): s is string => Boolean(s));
 
       let defaultSem = selectedCohortSem;
       if (!defaultSem || !semsForCourse.includes(defaultSem)) {
-        defaultSem = semsForCourse[0] || "";
+        defaultSem = semsForCourse.find(s => s === "Semester 2" || s === "Semester 4" || s === "Semester 6") || semsForCourse[0] || "Semester 2";
       }
       setSelectedCohortSem(defaultSem);
 
@@ -11555,26 +11567,31 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       setViewerClassGroup("");
     }
     setInitializedCollegeId("");
-  }, [activeBatches, activeCollegeId, collegeSlots]);
+  }, [activeBatches, activeCollegeId, collegeSlots, collegeStudents]);
 
   // Handle manual selection changes
   const handleCohortCourseChange = (course: string) => {
     setSelectedCohortCourse(course);
     // Find sems for this course
-    const sems = activeBatches
-      .filter(cg => {
-        const slot = collegeSlots.find(s => s.classGroup === cg);
-        const c = slot?.department || getCourseFromClassGroup(cg);
-        return c === course;
-      })
-      .map(cg => {
-        const slot = collegeSlots.find(s => s.classGroup === cg);
-        return slot?.semester || getSemesterFromClassGroup(cg);
-      });
-    const firstSem = sems[0] || "";
-    setSelectedCohortSem(firstSem);
+    const sems = Array.from(new Set([
+      ...collegeSlots
+        .filter(s => {
+          const c = s.department || getCourseFromClassGroup(s.classGroup || "");
+          return c === course || (c ? isSubjectNameMatch(c, course) : false);
+        })
+        .map(s => s.semester),
+      ...collegeStudents
+        .filter(st => {
+          const c = st.department || getCourseFromClassGroup(st.classGroup || "");
+          return c === course || (c ? isSubjectNameMatch(c, course) : false);
+        })
+        .map(st => st.semester)
+    ])).filter((s): s is string => Boolean(s));
 
-    const matched = findMatchingBatch(course, firstSem, viewerShift);
+    const preferredSem = sems.find(s => s === "Semester 2" || s === "Semester 4" || s === "Semester 6") || sems[0] || "Semester 2";
+    setSelectedCohortSem(preferredSem);
+
+    const matched = findMatchingBatch(course, preferredSem, viewerShift);
     setViewerClassGroup(matched);
   };
 
@@ -16945,22 +16962,32 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             const collegeCourseNames = collegeCourses.map(c => c.name).filter(Boolean);
             const cohortCourses = Array.from(new Set([...collegeCourseNames, ...batchCourses]));
 
-            const batchSemesters = activeBatches
-              .filter(cg => {
-                const slot = collegeSlots.find(s => s.classGroup === cg);
-                const c = slot?.department || getCourseFromClassGroup(cg);
-                return c === selectedCohortCourse;
+            const slotSemesters = collegeSlots
+              .filter(s => {
+                const c = s.department || getCourseFromClassGroup(s.classGroup || "");
+                return c === selectedCohortCourse || (c ? isSubjectNameMatch(c, selectedCohortCourse) : false);
               })
-              .map(cg => {
-                const slot = collegeSlots.find(s => s.classGroup === cg);
-                return slot?.semester || getSemesterFromClassGroup(cg);
+              .map(s => s.semester)
+              .filter(Boolean);
+
+            const studentSemesters = collegeStudents
+              .filter(st => {
+                const c = st.department || getCourseFromClassGroup(st.classGroup || "");
+                return c === selectedCohortCourse || (c ? isSubjectNameMatch(c, selectedCohortCourse) : false);
               })
+              .map(st => st.semester)
               .filter(Boolean);
 
             const currentCourseObj = collegeCourses.find(c => c.name === selectedCohortCourse);
-            const totalSemesters = currentCourseObj?.years ? Math.min(Number(currentCourseObj.years) * 2, 8) : 8;
+            const totalSemesters = currentCourseObj?.years ? Math.min(Number(currentCourseObj.years) * 2, 8) : 6;
             const defaultSemesters = Array.from({ length: totalSemesters }, (_, i) => `Semester ${i + 1}`);
-            const cohortSemesters = Array.from(new Set(batchSemesters.length > 0 ? batchSemesters : defaultSemesters));
+            const cohortSemesters = Array.from(new Set([...slotSemesters, ...studentSemesters, ...defaultSemesters]))
+              .filter((s): s is string => Boolean(s))
+              .sort((a, b) => {
+                const numA = parseInt(a.replace(/\D/g, ""), 10) || 0;
+                const numB = parseInt(b.replace(/\D/g, ""), 10) || 0;
+                return numA - numB;
+              });
 
             const previewTimeSlots = getTimeSlots(
               hasShifts ? (timetableSubTab === "view" ? viewerShift : genShift) : "general",
@@ -17325,13 +17352,24 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               if (row.type !== "slot") return null;
                               const time = row.time;
                               const activeDay = mobileTimetableDay || DAYS[0] || "Monday";
-                              const slot = collegeSlots.find(
+                              const activeTargetSem = timetableSubTab === "view" ? selectedCohortSem : genSelectedSemester;
+                              let slot = collegeSlots.find(
                                 s =>
                                   s.day === activeDay &&
                                   (s.time === time || isTimeSlotMatch(s.time, time)) &&
                                   (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
-                                  (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase()
+                                  (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase() &&
+                                  Boolean(activeTargetSem && s.semester && isSameSemester(s.semester, activeTargetSem))
                               );
+                              if (!slot && !activeTargetSem) {
+                                slot = collegeSlots.find(
+                                  s =>
+                                    s.day === activeDay &&
+                                    (s.time === time || isTimeSlotMatch(s.time, time)) &&
+                                    (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
+                                    (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase()
+                                );
+                              }
                               const mentor = slot ? collegeMentors.find(m => m.id === slot.mentorId) : null;
 
                               return (
@@ -17403,13 +17441,24 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           </div>
                                         </TableCell>
                                         {DAYS.map(day => {
-                                          const slot = collegeSlots.find(
+                                          const activeTargetSem = timetableSubTab === "view" ? selectedCohortSem : genSelectedSemester;
+                                          let slot = collegeSlots.find(
                                             s =>
                                               s.day === day &&
                                               (s.time === time || isTimeSlotMatch(s.time, time)) &&
                                               (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
-                                              (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase()
+                                              (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase() &&
+                                              Boolean(activeTargetSem && s.semester && isSameSemester(s.semester, activeTargetSem))
                                           );
+                                          if (!slot && !activeTargetSem) {
+                                            slot = collegeSlots.find(
+                                              s =>
+                                                s.day === day &&
+                                                (s.time === time || isTimeSlotMatch(s.time, time)) &&
+                                                (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
+                                                (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase()
+                                            );
+                                          }
                                           const mentor = slot ? collegeMentors.find(m => m.id === slot.mentorId) : null;
                                           return (
                                             <TableCell key={day} className="p-2 border-r border-slate-100 last:border-r-0 h-20">
