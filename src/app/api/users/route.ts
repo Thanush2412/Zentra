@@ -123,7 +123,7 @@ export async function GET(request: Request) {
     const users = userRows.map((u: any) => ({
       ...u,
       role: normalizeRole(u.role),
-      plain_password: u.plain_password || (u.must_change_password ? DEFAULT_PASSWORD : (!u.last_login ? DEFAULT_PASSWORD : DEFAULT_PASSWORD))
+      plain_password: u.plain_password || null
     }));
     const total = Number(countRows[0]?.count) || 0;
 
@@ -358,7 +358,7 @@ export async function PUT(request: Request) {
     const nowStr = new Date().toISOString();
 
     let passHash = existingUser.password_hash;
-    let plainPass = existingUser.plain_password || DEFAULT_PASSWORD;
+    let plainPass = existingUser.plain_password || null;
     let mustChange = existingUser.must_change_password || 0;
     if (newPassword && newPassword.trim()) {
       passHash = hashPassword(newPassword.trim());
