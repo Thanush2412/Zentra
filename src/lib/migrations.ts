@@ -1292,6 +1292,17 @@ const migrations: Migration[] = [
         ALTER TABLE demo_sessions ADD COLUMN IF NOT EXISTS reminder_5m_sent_at TEXT;
       `).catch((err: any) => console.warn("[migrations] demo_reminder_tracking error:", err?.message || err));
     }
+  },
+  {
+    name: "slots_mentor_and_room_index_semester_scoped",
+    run: async (db) => {
+      await db.exec(`
+        DROP INDEX IF EXISTS idx_slots_mentor_day_time_shift;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_slots_mentor_day_time_shift_sem ON slots (mentorid, day, "time", shift, COALESCE(semester, ''));
+        DROP INDEX IF EXISTS idx_slots_room_day_time_shift_college;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_slots_room_day_time_shift_college_sem ON slots (college_id, LOWER(location), day, "time", shift, COALESCE(semester, ''));
+      `).catch((err: any) => console.warn("[migrations] slots_mentor_and_room_index_semester_scoped error:", err?.message || err));
+    }
   }
 ];
 
