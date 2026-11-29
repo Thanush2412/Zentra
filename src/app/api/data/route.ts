@@ -424,11 +424,12 @@ export async function GET(request: Request) {
       { sql: "SELECT 1 WHERE 1=0", params: [] },
       { sql: "SELECT 1 WHERE 1=0", params: [] },
       {
-        sql: (isStudent && collegeId) ? "SELECT * FROM weekly_tasks WHERE mentor_id IN (SELECT id FROM mentors WHERE college_id = ?) OR class_group IN (SELECT DISTINCT classGroup FROM students WHERE college_id = ?) ORDER BY week_number ASC LIMIT 150"
-          : (collegeId && (isCM || isMentor)) ? "SELECT * FROM weekly_tasks WHERE mentor_id = ? OR mentor_id IN (SELECT id FROM mentors WHERE college_id = ?) OR class_group IN (SELECT DISTINCT classGroup FROM students WHERE college_id = ?) ORDER BY week_number ASC LIMIT 150"
-          : isKAM ? `SELECT * FROM weekly_tasks WHERE mentor_id IN (${kamMentors}) OR class_group IN (SELECT DISTINCT classGroup FROM students WHERE college_id IN ${kamInClause}) ORDER BY week_number ASC LIMIT 150`
-          : isAdmin ? "SELECT * FROM weekly_tasks ORDER BY week_number ASC LIMIT 150" : "SELECT 1 WHERE 1=0",
-        params: (isStudent && collegeId) ? [collegeId, collegeId] : (collegeId && (isCM || isMentor)) ? [userId || "", collegeId, collegeId] : isKAM ? [...kamCollegeIds, ...kamCollegeIds] : []
+        sql: (isStudent && userId && collegeId) ? "SELECT * FROM weekly_tasks WHERE mentor_id IN (SELECT id FROM mentors WHERE college_id = ?) AND class_group IN (SELECT DISTINCT classGroup FROM students WHERE college_id = ? AND (id = ? OR email = ?)) ORDER BY week_number ASC LIMIT 1000"
+          : (isStudent && userId) ? "SELECT * FROM weekly_tasks WHERE class_group IN (SELECT DISTINCT classGroup FROM students WHERE id = ? OR email = ?) ORDER BY week_number ASC LIMIT 1000"
+          : (collegeId && (isCM || isMentor)) ? "SELECT * FROM weekly_tasks WHERE mentor_id = ? OR mentor_id IN (SELECT id FROM mentors WHERE college_id = ?) OR class_group IN (SELECT DISTINCT classGroup FROM students WHERE college_id = ?) ORDER BY week_number ASC LIMIT 1000"
+          : isKAM ? `SELECT * FROM weekly_tasks WHERE mentor_id IN (${kamMentors}) OR class_group IN (SELECT DISTINCT classGroup FROM students WHERE college_id IN ${kamInClause}) ORDER BY week_number ASC LIMIT 1000`
+          : isAdmin ? "SELECT * FROM weekly_tasks ORDER BY week_number ASC LIMIT 1000" : "SELECT 1 WHERE 1=0",
+        params: (isStudent && userId && collegeId) ? [collegeId, collegeId, userId, userId] : (isStudent && userId) ? [userId, userId] : (collegeId && (isCM || isMentor)) ? [userId || "", collegeId, collegeId] : isKAM ? [...kamCollegeIds, ...kamCollegeIds] : []
       },
       {
         sql: (isStudent && userId) ? "SELECT * FROM student_tracker WHERE student_id = ? OR student_id IN (SELECT id FROM students WHERE id = ? OR email = ?) ORDER BY updated_at DESC LIMIT 250"

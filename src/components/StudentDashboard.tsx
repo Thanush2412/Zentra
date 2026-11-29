@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp, Slot, StudentAttendance } from "@/context/AppContext";
 import { useToast } from "@/context/ToastContext";
@@ -653,6 +653,14 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   };
 
   const studentGroupNorm = normalizeClassGroup(currentStudent.classGroup);
+  const matchesStudentTaskCohort = useCallback((taskGroup?: string) => {
+    if (!taskGroup) return false;
+    if (currentStudent?.college_id === "Clg_KAMRAJ") {
+      return normalizeClassGroup(taskGroup) === studentGroupNorm;
+    }
+    return isCohortMatching(taskGroup, currentStudent?.classGroup, coursesList, subjectsList) ||
+      !!(currentStudent?.department && taskGroup.toLowerCase().includes(currentStudent.department.toLowerCase().trim()));
+  }, [currentStudent?.college_id, currentStudent?.classGroup, currentStudent?.department, studentGroupNorm, coursesList, subjectsList]);
 
   // Helper to parse student's classGroup into clean components
   const getStudentClassDetails = (classGroup?: string) => {
@@ -987,26 +995,25 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
   // Cohort Weekly Tasks for Dashboard View
   const dashboardCohortTasks = useMemo(() => {
-    return (weeklyTasks || []).filter(task =>
-      isCohortMatching(task.class_group, currentStudent?.classGroup, coursesList, subjectsList) ||
-      (currentStudent?.department && task.class_group.toLowerCase().includes(currentStudent.department.toLowerCase().trim()))
-    ).slice(0, 4);
-  }, [weeklyTasks, currentStudent, coursesList, subjectsList]);
+    return (weeklyTasks || []).filter(task => {
+      if (!matchesStudentTaskCohort(task.class_group) || !task.created_at) return false;
+      const ageDays = (new Date().getTime() - parseDbDate(task.created_at).getTime()) / (1000 * 3600 * 24);
+      return Number.isFinite(ageDays) && ageDays >= 0 && ageDays <= 14;
+    }).sort((a, b) => parseDbDate(b.created_at).getTime() - parseDbDate(a.created_at).getTime()).slice(0, 4);
+  }, [weeklyTasks, matchesStudentTaskCohort]);
 
   // Subjects with mentor-assigned weekly tasks or marked as skill subjects for this student's class group
   const assignedMentorSubjects = useMemo(() => {
-    const matchingTasks = (weeklyTasks || []).filter(task =>
-      isCohortMatching(task.class_group, currentStudent?.classGroup, coursesList, subjectsList) ||
-      (currentStudent?.department && task.class_group.toLowerCase().includes(currentStudent.department.toLowerCase().trim()))
-    );
-    const taskSubjects = Array.from(new Set(matchingTasks.map(t => t.subject).filter(Boolean))).filter(s => isSkillSubject(s));
+    const matchingTasks = (weeklyTasks || []).filter(task => matchesStudentTaskCohort(task.class_group));
+    const taskSubjects = matchingTasks.map(t => t.subject).filter(Boolean);
+    const scoredSubjects = (studentTracker || []).filter(entry => entry.student_id === currentStudent?.id).map(entry => entry.subject).filter(Boolean);
 
     // Also include enrolled semester subjects that are explicitly marked as skill subjects
     const skillEnrolledSubjects = (studentSubjects || []).filter(s => isSkillSubject(s)).map(s => s.name);
 
-    const combined = Array.from(new Set([...taskSubjects, ...skillEnrolledSubjects])).filter(Boolean);
+    const combined = Array.from(new Set([...taskSubjects, ...scoredSubjects, ...skillEnrolledSubjects])).filter(Boolean);
     return combined;
-  }, [weeklyTasks, currentStudent, coursesList, subjectsList, studentSubjects]);
+  }, [weeklyTasks, studentTracker, currentStudent?.id, studentSubjects, matchesStudentTaskCohort]);
 
   // Automatically sync studentTrackerSubject with assignedMentorSubjects
   useEffect(() => {
@@ -1454,17 +1461,21 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   // Student Interview Hub reads the same cached query as the calendar widgets.
   const studentInterviewsList = studentInterviews;
   const loadingStudentInterviews = studentInterviewsQuery.isFetching;
+  const recentPendingSkillTasks = weeklyTasks.filter(task => {
+    if (!matchesStudentTaskCohort(task.class_group)) return false;
+    if (!task.created_at && !task.updated_at) return false;
+    const assignedAt = parseDbDate(task.created_at || task.updated_at);
+    const ageDays = (new Date().getTime() - assignedAt.getTime()) / (1000 * 3600 * 24);
+    if (!Number.isFinite(ageDays) || ageDays < 0 || ageDays > 7) return false;
+    const entry = studentTracker.find(e => e.student_id === currentStudent?.id && e.week_number === task.week_number && e.subject.toLowerCase().trim() === task.subject.toLowerCase().trim());
+    return !entry?.submission_url && (entry?.marks === null || entry?.marks === undefined);
+  });
 
   return (
     <div className="flex-1 flex flex-col md:flex-row bg-warm-canvas text-slate-800 h-full overflow-hidden">
       {/* Dynamic sidebar for student portal modules */}
       {(() => {
-        const pendingTrackerCount = weeklyTasks.filter(t => {
-          const isMatch = isCohortMatching(t.class_group, currentStudent?.classGroup, coursesList, subjectsList);
-          if (!isMatch) return false;
-          const entry = studentTracker.find(e => e.student_id === currentStudent?.id && e.week_number === t.week_number && e.subject.toLowerCase().trim() === t.subject.toLowerCase().trim());
-          return !entry || !entry.submission_url;
-        }).length;
+        const pendingTrackerCount = recentPendingSkillTasks.length;
 
         const getNotificationCount = (tabId: string) => {
           if (tabId === "tracker") return pendingTrackerCount;
@@ -1562,12 +1573,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             const Icon = t.icon;
             const isActive = activeTab === t.id || (t.id === "materials" && activeTab === "library") || (t.id === "more_menu" && ["exams", "fees", "profile"].includes(activeTab));
             const pendingCount = t.id === "tracker"
-              ? weeklyTasks.filter(task => {
-                const isMatch = isCohortMatching(task.class_group, currentStudent?.classGroup, coursesList, subjectsList);
-                if (!isMatch) return false;
-                const entry = studentTracker.find(e => e.student_id === currentStudent?.id && e.week_number === task.week_number && e.subject.toLowerCase().trim() === task.subject.toLowerCase().trim());
-                return !entry || !entry.submission_url;
-              }).length
+              ? recentPendingSkillTasks.length
               : t.id === "fees" ? (feeData?.stats?.unpaidCount || 0) : 0;
             return (
               <a
@@ -2047,7 +2053,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                                 ? "bg-amber-50 text-amber-800 border border-amber-200/50"
                                 : "bg-amber-50 text-amber-700 border border-amber-200/50"
                               }`}>
-                              {isGraded ? `Score: ${studentSub.marks}/10` : isSubmitted ? "Submitted" : "Pending"}
+                              {isGraded ? `Recorded score: ${studentSub.marks}` : isSubmitted ? "Submitted" : "Pending"}
                             </span>
                             <button
                               type="button"
@@ -4292,8 +4298,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
           // Helper to calculate task stats and new indicator for any subject
           const getSubjectTaskStats = (subjName: string) => {
             const matchingTasks = (weeklyTasks || []).filter(task =>
-              (isCohortMatching(task.class_group, currentStudent?.classGroup, coursesList, subjectsList) ||
-                (currentStudent?.department && task.class_group.toLowerCase().includes(currentStudent.department.toLowerCase().trim()))) &&
+              matchesStudentTaskCohort(task.class_group) &&
               task.subject.toLowerCase().trim() === subjName.toLowerCase().trim()
             );
 
@@ -4301,13 +4306,13 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
               e => e.student_id === currentStudent?.id && e.subject.toLowerCase().trim() === subjName.toLowerCase().trim()
             );
 
-            const submittedCount = matchingTasks.filter(t => entries.some(e => e.week_number === t.week_number && !!e.submission_url)).length;
+            const submittedCount = matchingTasks.filter(t => entries.some(e => e.week_number === t.week_number && (e.submission_url || e.marks !== null && e.marks !== undefined))).length;
             const gradedEntries = entries.filter(e => e.marks !== undefined && e.marks !== null);
-            const pendingCount = Math.max(0, matchingTasks.length - submittedCount);
+            const pendingCount = matchingTasks.filter(t => recentPendingSkillTasks.some(pending => pending.id === t.id)).length;
 
             const hasNew = matchingTasks.some(t => {
               const entry = entries.find(e => e.week_number === t.week_number);
-              if (entry?.submission_url) return false;
+              if (entry?.submission_url || entry?.marks !== null && entry?.marks !== undefined) return false;
               if (!t.created_at) return true;
               const tDate = parseDbDate(t.created_at);
               const diffDays = (new Date().getTime() - tDate.getTime()) / (1000 * 3600 * 24);
@@ -4352,10 +4357,32 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
             return false;
           };
 
-          const allWeeks = Array.from({ length: 15 }, (_, i) => i + 1);
           const studentAcadSubjects = studentSubjects.filter(s => !isSkillSubject(s));
           const availableAcadSubjects = studentAcadSubjects;
           const activeAcadSubjName = studentAcadSubject || availableAcadSubjects[0]?.name || "";
+          const studentEmail = (currentStudent?.email || "").toLowerCase().trim();
+          const studentId = (currentStudent?.id || "").toLowerCase().trim();
+          const visibleWeeks = (weeks: number[]) => [...new Set(weeks.filter(week => Number.isInteger(week) && week > 0))].sort((a, b) => a - b);
+          const academicWeeks = visibleWeeks([
+            ...(weeklyAcademicTasks || []).filter(task =>
+              isCgMatch(task.class_group, currentStudent?.classGroup, currentStudent?.department) &&
+              isSubjMatch(task.subject, activeAcadSubjName)
+            ).map(task => Number(task.week_number)),
+            ...(studentAcademicTracker || []).filter(entry =>
+              ((entry.student_email && entry.student_email.toLowerCase().trim() === studentEmail) ||
+                (entry.student_id && entry.student_id.toLowerCase().trim() === studentId)) &&
+              isSubjMatch(entry.subject, activeAcadSubjName)
+            ).map(entry => Number(entry.week_number))
+          ]);
+          const skillWeeks = visibleWeeks([
+            ...(weeklyTasks || []).filter(task =>
+              matchesStudentTaskCohort(task.class_group) &&
+              isSubjMatch(task.subject, studentTrackerSubject)
+            ).map(task => Number(task.week_number)),
+            ...(studentTracker || []).filter(entry =>
+              entry.student_id === currentStudent?.id && isSubjMatch(entry.subject, studentTrackerSubject)
+            ).map(entry => Number(entry.week_number))
+          ]);
 
           // Academic stats for student
           const getAcadSubjectStats = (subjName: string) => {
@@ -4463,9 +4490,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
 
 
-                  {/* 15 Weeks Academic Tasks & Scoped Marks List */}
+                  {/* Academic tasks and saved marks for the selected subject */}
                   <div className="space-y-4">
-                    {allWeeks.map(wk => {
+                    {academicWeeks.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No academic tasks or marks recorded for this subject yet.</p>}
+                    {academicWeeks.map(wk => {
                       const task = (weeklyAcademicTasks || []).find(
                         t => isCgMatch(t.class_group, currentStudent?.classGroup, currentStudent?.department) &&
                           isSubjMatch(t.subject, activeAcadSubjName) &&
@@ -4813,10 +4841,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                           onChange={(e) => setStudentTrackerSubject(e.target.value)}
                           className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-amber-500 bg-white dark:bg-[#181820] text-slate-800 dark:text-slate-100"
                         >
-                          {studentSubjects.filter(s => isSkillSubject(s)).map(s => (
-                            <option key={s.id} value={s.name}>{s.name}</option>
+                          {assignedMentorSubjects.map(subject => (
+                            <option key={subject} value={subject}>{subject}</option>
                           ))}
-                          {studentSubjects.filter(s => isSkillSubject(s)).length === 0 && <option value="">No Skill Development subjects in this semester</option>}
+                          {assignedMentorSubjects.length === 0 && <option value="">No Skill Development subjects in this semester</option>}
                         </select>
                       </div>
                       <div className="bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-xl max-w-sm text-right shrink-0">
@@ -4828,10 +4856,10 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
                   {/* Weeks Task Cards List */}
                   <div className="space-y-4">
-                    {allWeeks.map(wk => {
+                    {skillWeeks.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No skill tasks or results recorded for this subject yet.</p>}
+                    {skillWeeks.map(wk => {
                       const task = weeklyTasks.find(
-                        t => (isCohortMatching(t.class_group, currentStudent?.classGroup, coursesList, subjectsList) ||
-                          (currentStudent?.department && t.class_group.toLowerCase().includes(currentStudent.department.toLowerCase().trim()))) &&
+                        t => matchesStudentTaskCohort(t.class_group) &&
                           (isSubjectNameMatch(t.subject, studentTrackerSubject) || t.subject.toLowerCase().trim() === studentTrackerSubject.toLowerCase().trim()) &&
                           t.week_number === wk
                       );
@@ -4849,7 +4877,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                       const isSubmitted = !!currentUrl;
 
                       const assignedDate = task ? parseDbDate(task.created_at || task.updated_at) : null;
-                      const isNewTask = task && !isSubmitted && assignedDate && ((new Date().getTime() - assignedDate.getTime()) / (1000 * 3600 * 24) <= 7);
+                      const isNewTask = task && !isSubmitted && !isGraded && assignedDate && ((new Date().getTime() - assignedDate.getTime()) / (1000 * 3600 * 24) <= 7);
 
                       return (
                         <div
@@ -4890,13 +4918,8 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
                               {isGraded ? (
                                 <div className="flex items-center gap-2">
                                   <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wide">Evaluated</span>
-                                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-lg border text-xs font-bold uppercase tracking-wider ${entry.marks! >= 8
-                                    ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                                    : entry.marks! >= 5
-                                      ? "bg-amber-50 border-amber-200 text-amber-700"
-                                      : "bg-rose-50 border-rose-200 text-rose-700"
-                                    }`}>
-                                    Score: {entry.marks} / 10
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold uppercase tracking-wider">
+                                    Recorded score: {entry.marks}
                                   </span>
                                 </div>
                               ) : isSubmitted ? (
