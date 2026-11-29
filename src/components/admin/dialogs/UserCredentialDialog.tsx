@@ -111,19 +111,27 @@ export const UserCredentialDialog: React.FC<UserCredentialDialogProps> = ({
           <div className="p-3 bg-amber-500/5 border border-amber-500/20 rounded-xl flex items-center justify-between">
             <div>
               <div className="text-[10px] text-amber-700 font-bold uppercase tracking-wider">Current Password</div>
-              <div className="font-mono text-sm font-black text-zinc-950 mt-0.5">
-                {editingUser.plain_password || "password123"}
-              </div>
+              {editingUser.plain_password ? (
+                <div className="font-mono text-sm font-black text-zinc-950 mt-0.5">
+                  {editingUser.plain_password}
+                </div>
+              ) : (
+                <div className="text-[11px] text-slate-400 italic mt-0.5">
+                  Changed by user (not visible)
+                </div>
+              )}
             </div>
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={() => onCopyPassword && onCopyPassword(editingUser.id, editingUser.plain_password || "password123")}
-              className="h-auto flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-white hover:bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
-            >
-              {copiedPassId === editingUser.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-              Copy
-            </Button>
+            {editingUser.plain_password && (
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => onCopyPassword && onCopyPassword(editingUser.id, editingUser.plain_password)}
+                className="h-auto flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-white hover:bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
+              >
+                {copiedPassId === editingUser.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                Copy
+              </Button>
+            )}
           </div>
         )}
 

@@ -726,7 +726,7 @@ export function LndAllocationDashboard() {
   };
 
   /* ==========================================================================
-     EXCEL TEMPLATE DOWNLOAD, IMPORT & EXPORT HANDLERS (SUBJECT-GROUP BASED)
+     EXCEL TEMPLATE DOWNLOAD, IMPORT & EXPORT HANDLERS (MENTOR-GROUP BASED)
      ========================================================================== */
 
   const handleOpenTemplateModal = () => {
@@ -945,7 +945,7 @@ export function LndAllocationDashboard() {
           </div>
 
           {/* Navigation Tabs */}
-          <nav className="py-4 space-y-1.5">
+          <nav className="sidebar-role-lnd py-4 space-y-1.5">
             <button
               onClick={() => setActiveTab("matrix")}
               className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "matrix"
@@ -1008,7 +1008,7 @@ export function LndAllocationDashboard() {
 
       {/* Mobile bottom navigation — the sidebar is hidden below md */}
       <nav
-        className="fixed bottom-0 inset-x-0 z-50 flex md:hidden mobile-bottom-nav"
+        className="sidebar-role-lnd fixed bottom-0 inset-x-0 z-50 flex md:hidden mobile-bottom-nav"
         aria-label="L&D workspace sections"
       >
         <div className="flex w-full items-center justify-around px-1 py-2">

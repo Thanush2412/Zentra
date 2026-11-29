@@ -630,6 +630,11 @@ CREATE TABLE IF NOT EXISTS leave_requests (
     reason TEXT NOT NULL,
     status VARCHAR(50) NOT NULL,
     approvedBy VARCHAR(255),
+    mentor_approved_by VARCHAR(255),
+    mentor_approved_at VARCHAR(100),
+    cm_approved_by VARCHAR(255),
+    cm_approved_at VARCHAR(100),
+    rejection_reason TEXT,
     timestamp VARCHAR(100) NOT NULL
 );
 
@@ -778,6 +783,9 @@ CREATE TABLE IF NOT EXISTS demo_sessions (
     comments TEXT,
     checklist TEXT,
     score_breakdown TEXT,
+    meet_link TEXT,
+    missed_notified_at TEXT,
+    reminder_5m_sent_at TEXT,
     created_at VARCHAR(100) NOT NULL
 );
 
@@ -1340,6 +1348,7 @@ CREATE INDEX IF NOT EXISTS idx_mentors_college                 ON mentors(colleg
 
 CREATE INDEX IF NOT EXISTS idx_leave_requests_studentid        ON leave_requests(studentid);
 CREATE INDEX IF NOT EXISTS idx_leave_requests_timestamp        ON leave_requests(timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_student_od_student_dates ON leave_requests(studentid, start_date, end_date, status);
 CREATE INDEX IF NOT EXISTS idx_login_history_user_id           ON login_history(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_created      ON notifications(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_faculty_leave_status            ON faculty_leave_requests(status);
@@ -1387,3 +1396,52 @@ GRANT USAGE, SELECT ON SEQUENCE faceprep_feedback_id_seq TO anon, authenticated,
 
 -- Force PostgREST to pick the table up immediately.
 NOTIFY pgrst, 'reload schema';
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Multi-Device Control & Signature Fingerprinting (1 Desktop + 1 Mobile limit)
+-- ─────────────────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS user_authorized_devices (
+    id VARCHAR(128) PRIMARY KEY,
+    user_id VARCHAR(128) NOT NULL,
+    device_type VARCHAR(32) NOT NULL,
+    device_signature VARCHAR(128) NOT NULL,
+    device_name VARCHAR(255) NOT NULL,
+    ip_address VARCHAR(64),
+    first_seen_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_used_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    revoked_at TIMESTAMPTZ,
+    revoked_by VARCHAR(128)
+);
+CREATE INDEX IF NOT EXISTS idx_user_auth_devices_user_type ON user_authorized_devices(user_id, device_type, is_active);
+CREATE INDEX IF NOT EXISTS idx_user_auth_devices_sig ON user_authorized_devices(device_signature);
+
+CREATE TABLE IF NOT EXISTS device_security_logs (
+    id VARCHAR(128) PRIMARY KEY,
+    user_id VARCHAR(128) NOT NULL,
+    attempted_type VARCHAR(32) NOT NULL,
+    device_signature VARCHAR(128) NOT NULL,
+    device_name VARCHAR(255) NOT NULL,
+    ip_address VARCHAR(64),
+    active_conflict_device VARCHAR(255),
+    status VARCHAR(32) NOT NULL DEFAULT 'blocked',
+    timestamp TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_device_sec_logs_user ON device_security_logs(user_id, timestamp DESC);
+
+CREATE TABLE IF NOT EXISTS device_reset_requests (
+    id VARCHAR(128) PRIMARY KEY,
+    user_id VARCHAR(128) NOT NULL,
+    user_name VARCHAR(255) NOT NULL,
+    user_email VARCHAR(255) NOT NULL,
+    user_role VARCHAR(64) NOT NULL,
+    college_id VARCHAR(128),
+    device_type VARCHAR(32) NOT NULL,
+    reason TEXT,
+    status VARCHAR(32) NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMPTZ,
+    resolved_by VARCHAR(128)
+);
+CREATE INDEX IF NOT EXISTS idx_device_reset_status ON device_reset_requests(status, created_at DESC);
+

@@ -6,6 +6,7 @@ import { ensureMigration } from "@/lib/migrations";
 import { normalizeRole, requireAuth } from "@/lib/authGuard";
 import { getInstitutionDateStrOffset } from "@/lib/localDate";
 import { processMissedDemoSessions } from "@/lib/demoMissedCheck";
+import { processUpcomingDemoReminders } from "@/lib/demoReminderCheck";
 
 // Run migrations at most once per process lifetime — not on every GET request.
 // The two checks below are idempotent (IF NOT EXISTS / ADD COLUMN IF NOT EXISTS)
@@ -509,6 +510,7 @@ export async function GET(request: Request) {
 
     // Opportunistically scan and intimate any demo sessions that expired without evaluation
     processMissedDemoSessions(db).catch((e: any) => console.warn("[/api/data] missed demo scan:", e?.message));
+    processUpcomingDemoReminders(db).catch((e: any) => console.warn("[/api/data] upcoming demo reminders scan:", e?.message));
 
     // Query demo reallocation requests (for formal reschedule & reallocation tracking)
     let demoReallocations: any[] = [];

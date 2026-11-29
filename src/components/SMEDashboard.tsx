@@ -52,6 +52,7 @@ import {
   Video,
   Link2,
   CalendarClock,
+  LifeBuoy,
   Send
 } from "lucide-react";
 import { WeeklyPlanViewer } from "./WeeklyPlanStudio";
@@ -1161,6 +1162,38 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       }
     } catch (e: any) {
       setErrorMsg(e.message || "Failed to submit reallocation request.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEscalateToLndFromSme = async () => {
+    if (!swapModalSession) return;
+    setSubmitting(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+    try {
+      const realId = swapModalSession.id || swapModalSession.demo_session_id;
+      const res = await fetch("/api/demo-reallocations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "escalate_lnd",
+          demoSessionId: realId,
+          reason: swapReason + (swapRemarks ? `: ${swapRemarks}` : "") || "SME requested L&D intervention to swap/reallocate session.",
+          requestedBy: currentSME?.name || "SME"
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSuccessMsg("Escalated to L&D team! They will assist with swapping or reassigning this session.");
+        setSwapModalSession(null);
+        await refreshData();
+      } else {
+        setErrorMsg(data?.message || "Failed to notify L&D team.");
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Network error contacting L&D team.");
     } finally {
       setSubmitting(false);
     }
@@ -2720,9 +2753,20 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         className="w-full px-3 py-2 rounded-lg border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] dark:border-slate-700 bg-sunken dark:bg-slate-800 text-xs text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500"
                         aria-label="Remarks (Optional)" />
                     </div>
-                    <div className="flex gap-3 pt-2">
-                      <button type="button" onClick={() => setSwapModalSession(null)} className="flex-1 px-4 py-2.5 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">Cancel</button>
-                      <button type="button" onClick={() => setSwapStep(2)} className="flex-1 px-4 py-2.5 text-xs font-extrabold text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg transition-all cursor-pointer shadow-2xs">Find Free Slot Options</button>
+                    <div className="flex items-center justify-between gap-2 pt-2">
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={handleEscalateToLndFromSme}
+                        className="px-3 py-2 rounded-lg text-xs font-bold border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <LifeBuoy className="h-4 w-4 text-indigo-600" />
+                        Need Help from L&D
+                      </button>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => setSwapModalSession(null)} className="px-3.5 py-2 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">Cancel</button>
+                        <button type="button" onClick={() => setSwapStep(2)} className="px-3.5 py-2 text-xs font-extrabold text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg transition-all cursor-pointer shadow-2xs">Find Free Slots →</button>
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -2751,12 +2795,23 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         <p className="text-xs text-slate-400 text-center py-6 font-bold">No alternate free timeslots found this week.</p>
                       )}
                     </div>
-                    <div className="flex gap-3 pt-2">
-                      <button type="button" onClick={() => setSwapStep(1)} className="flex-1 px-4 py-2.5 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">Back</button>
-                      <button type="button" disabled={submitting} onClick={handleSubmitSwapRequest}
-                        className="flex-1 px-4 py-2.5 text-xs font-extrabold text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg disabled:opacity-50 transition-all cursor-pointer shadow-2xs">
-                        {submitting ? "Submitting..." : "Submit Reallocation"}
+                    <div className="flex items-center justify-between gap-2 pt-2">
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={handleEscalateToLndFromSme}
+                        className="px-3 py-2 rounded-lg text-xs font-bold border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <LifeBuoy className="h-4 w-4 text-indigo-600" />
+                        Need Help from L&D
                       </button>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => setSwapStep(1)} className="px-3.5 py-2 text-xs font-extrabold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">Back</button>
+                        <button type="button" disabled={submitting || !selectedProposedTime} onClick={handleSubmitSwapRequest}
+                          className="px-3.5 py-2 text-xs font-extrabold text-white bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded-lg disabled:opacity-50 transition-all cursor-pointer shadow-2xs">
+                          {submitting ? "Submitting..." : "Submit Reallocation"}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}

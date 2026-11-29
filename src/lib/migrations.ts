@@ -991,6 +991,25 @@ const migrations: Migration[] = [
     }
   },
   {
+    name: "student_od_approval_flow",
+    run: async (db) => {
+      const columns = [
+        "start_date", "end_date", "college_id", "mentor_id",
+        "mentor_approved_by", "mentor_approved_at", "cm_approved_by", "cm_approved_at", "rejection_reason"
+      ];
+      if ((db as any).isPostgres) {
+        await db.exec(`ALTER TABLE leave_requests ${columns.map((name) => `ADD COLUMN IF NOT EXISTS ${name} TEXT`).join(", ")};`);
+      } else {
+        for (const name of columns) {
+          await db.exec(`ALTER TABLE leave_requests ADD COLUMN ${name} TEXT`).catch(() => {});
+        }
+      }
+      await db.exec("UPDATE leave_requests SET start_date = COALESCE(start_date, dateStr), end_date = COALESCE(end_date, dateStr)");
+      await db.exec("UPDATE leave_requests SET status = 'pending_mentor' WHERE UPPER(TRIM(type)) = 'OD' AND LOWER(TRIM(status)) IN ('pending', 'pending_cm', 'pending_cam')");
+      await db.exec("CREATE INDEX IF NOT EXISTS idx_student_od_student_dates ON leave_requests (studentId, start_date, end_date, status)");
+    }
+  },
+  {
     name: "mentor_plans_and_clearances_submission_link",
     run: async (db) => {
       await db.exec(`
@@ -1209,6 +1228,69 @@ const migrations: Migration[] = [
           console.warn(`[migrations] ${sql.slice(0, 60)}... failed:`, err?.message);
         });
       }
+    }
+  },
+  {
+    name: "device_signature_and_authorization_tables",
+    run: async (db) => {
+      await db.exec(`
+        CREATE TABLE IF NOT EXISTS user_authorized_devices (
+          id VARCHAR(128) PRIMARY KEY,
+          user_id VARCHAR(128) NOT NULL,
+          device_type VARCHAR(32) NOT NULL,
+          device_signature VARCHAR(128) NOT NULL,
+          device_name VARCHAR(255) NOT NULL,
+          ip_address VARCHAR(64),
+          first_seen_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          last_used_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          is_active BOOLEAN NOT NULL DEFAULT TRUE,
+          revoked_at TIMESTAMPTZ,
+          revoked_by VARCHAR(128)
+        );
+        CREATE INDEX IF NOT EXISTS idx_user_auth_devices_user_type ON user_authorized_devices(user_id, device_type, is_active);
+        CREATE INDEX IF NOT EXISTS idx_user_auth_devices_sig ON user_authorized_devices(device_signature);
+
+        CREATE TABLE IF NOT EXISTS device_security_logs (
+          id VARCHAR(128) PRIMARY KEY,
+          user_id VARCHAR(128) NOT NULL,
+          attempted_type VARCHAR(32) NOT NULL,
+          device_signature VARCHAR(128) NOT NULL,
+          device_name VARCHAR(255) NOT NULL,
+          ip_address VARCHAR(64),
+          active_conflict_device VARCHAR(255),
+          status VARCHAR(32) NOT NULL DEFAULT 'blocked',
+          timestamp TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_device_sec_logs_user ON device_security_logs(user_id, timestamp DESC);
+
+        CREATE TABLE IF NOT EXISTS device_reset_requests (
+          id VARCHAR(128) PRIMARY KEY,
+          user_id VARCHAR(128) NOT NULL,
+          user_name VARCHAR(255) NOT NULL,
+          user_email VARCHAR(255) NOT NULL,
+          user_role VARCHAR(64) NOT NULL,
+          college_id VARCHAR(128),
+          device_type VARCHAR(32) NOT NULL,
+          reason TEXT,
+          status VARCHAR(32) NOT NULL DEFAULT 'pending',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          resolved_at TIMESTAMPTZ,
+          resolved_by VARCHAR(128)
+        );
+        CREATE INDEX IF NOT EXISTS idx_device_reset_status ON device_reset_requests(status, created_at DESC);
+
+        ALTER TABLE notifications ADD COLUMN IF NOT EXISTS dedupe_key VARCHAR(255);
+        ALTER TABLE notifications ADD COLUMN IF NOT EXISTS payload TEXT;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications_user_dedupe ON notifications(LOWER(user_id), dedupe_key) WHERE dedupe_key IS NOT NULL;
+      `).catch((err: any) => console.warn("[migrations] device_signature_and_authorization_tables error:", err?.message || err));
+    }
+  },
+  {
+    name: "demo_reminder_tracking",
+    run: async (db) => {
+      await db.exec(`
+        ALTER TABLE demo_sessions ADD COLUMN IF NOT EXISTS reminder_5m_sent_at TEXT;
+      `).catch((err: any) => console.warn("[migrations] demo_reminder_tracking error:", err?.message || err));
     }
   }
 ];
