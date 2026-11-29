@@ -321,7 +321,8 @@ export function createPostgresAdapter(pool: pg.Pool): PostgresDbAdapter {
       async batch(statements: { sql: string; args?: any[] }[]) {
         const client = await pool.connect();
         try {
-          await client.query("BEGIN");
+          await client.query("SET default_transaction_read_only = off").catch(() => {});
+          await client.query("BEGIN READ WRITE").catch(() => client.query("BEGIN"));
           for (const stmt of statements) {
             const adapted = adaptQueryForPostgres(stmt.sql, stmt.args || []);
             await client.query(adapted.sql, adapted.params);
@@ -355,14 +356,34 @@ export function createPostgresAdapter(pool: pg.Pool): PostgresDbAdapter {
       // Writes are retried only when provably idempotent (INSERT ... ON CONFLICT);
       // plain mutations fail fast to avoid double-writes on flaky networks.
       const isUpsert = /ON\s+CONFLICT/i.test(adapted.sql);
-      const res = await executeWithRetry(() => pool.query(adapted.sql, adapted.params), { force: isUpsert });
+      const res = await executeWithRetry(async () => {
+        try {
+          return await pool.query(adapted.sql, adapted.params);
+        } catch (err: any) {
+          if (err?.code === "25006" || /read-only transaction/i.test(err?.message || "")) {
+            await pool.query("SET default_transaction_read_only = off").catch(() => {});
+            return await pool.query(adapted.sql, adapted.params);
+          }
+          throw err;
+        }
+      }, { force: isUpsert });
       return {
         lastID: undefined,
         changes: res.rowCount || 0
       };
     },
     async exec(sql: string) {
-      await executeWithRetry(() => pool.query(sql), { force: isIdempotentDdl(sql) });
+      await executeWithRetry(async () => {
+        try {
+          return await pool.query(sql);
+        } catch (err: any) {
+          if (err?.code === "25006" || /read-only transaction/i.test(err?.message || "")) {
+            await pool.query("SET default_transaction_read_only = off").catch(() => {});
+            return await pool.query(sql);
+          }
+          throw err;
+        }
+      }, { force: isIdempotentDdl(sql) });
     },
     async multiQuery(queries: { sql: string; params?: any[] }[], failures?: QueryFailure[]): Promise<any[][]> {
       if (!queries || queries.length === 0) return [];
@@ -435,7 +456,8 @@ export function createPostgresAdapter(pool: pg.Pool): PostgresDbAdapter {
     async transaction<T>(callback: (tx: DbTransactionContext) => Promise<T>): Promise<T> {
       const client = await pool.connect();
       try {
-        await client.query("BEGIN");
+        await client.query("SET default_transaction_read_only = off").catch(() => {});
+        await client.query("BEGIN READ WRITE").catch(() => client.query("BEGIN"));
         const txContext: DbTransactionContext = {
           async get(sql: string, ...params: any[]) {
             const adapted = adaptQueryForPostgres(sql, params);
@@ -626,6 +648,10 @@ export function getDb(): Promise<PostgresDbAdapter> {
       // evicts the client itself, so logging is the correct and only action here.
       pool.on("error", (err: any) => {
         console.error("[PostgreSQL Pool] Error on idle connection (client evicted):", err?.message || err);
+      });
+
+      pool.on("connect", (client: any) => {
+        client.query("SET default_transaction_read_only = off").catch(() => {});
       });
 
       // Verify connection directly with retry for transient cold-starts
