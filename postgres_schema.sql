@@ -582,7 +582,7 @@ CREATE TABLE IF NOT EXISTS student_fees (
 CREATE TABLE IF NOT EXISTS fee_payments (
     id VARCHAR(255) PRIMARY KEY,
     fee_id VARCHAR(255) NOT NULL REFERENCES student_fees(id),
-    student_id VARCHAR(255) NOT NULL REFERENCES students(id),
+    student_id VARCHAR(255) NOT NULL REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE,
     college_id VARCHAR(255) NOT NULL,
     amount NUMERIC NOT NULL,
     payment_method VARCHAR(100) NOT NULL,
@@ -848,7 +848,7 @@ CREATE TABLE IF NOT EXISTS exam_schedules (
 CREATE TABLE IF NOT EXISTS student_exam_marks (
     id VARCHAR(255) PRIMARY KEY,
     exam_id VARCHAR(255) NOT NULL REFERENCES exam_schedules(id) ON DELETE CASCADE,
-    student_id VARCHAR(255) NOT NULL REFERENCES students(id),
+    student_id VARCHAR(255) NOT NULL REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE,
     college_id VARCHAR(255) NOT NULL,
     marks_obtained NUMERIC,
     max_marks NUMERIC DEFAULT 50,
@@ -1501,4 +1501,10 @@ CREATE TABLE IF NOT EXISTS public.classroom_snaps (
 -- ── Demo Sessions: college_id scope ──────────────────────────────────────────────────────────
 ALTER TABLE demo_sessions ADD COLUMN IF NOT EXISTS college_id VARCHAR(255);
 CREATE INDEX IF NOT EXISTS idx_demo_sessions_college ON demo_sessions(college_id);
+
+-- ── Fix student_exam_marks FK to cascade on student update/delete ──────────────────────────
+ALTER TABLE student_exam_marks DROP CONSTRAINT IF EXISTS student_exam_marks_student_id_fkey;
+ALTER TABLE student_exam_marks
+  ADD CONSTRAINT student_exam_marks_student_id_fkey
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE;
 
