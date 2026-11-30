@@ -163,15 +163,15 @@ export async function GET(request: Request) {
     const requestedDays = parseInt(searchParams.get("attendanceDays") || "", 10);
     const attendanceWindowDays = Number.isFinite(requestedDays) && requestedDays > 0
       ? Math.min(requestedDays, 240)
-      : (fields === "attendance" || role === "cm" || role === "kam" || role === "admin" ? 180 : 60);
+      : (fields === "attendance" || role === "cm" || role === "kam" || role === "admin" ? 240 : 60);
     const fullDateThreshold = getInstitutionDateStrOffset(-attendanceWindowDays);
     const mentorDateThreshold = getInstitutionDateStrOffset(-Math.min(attendanceWindowDays, 30));
 
     // Dynamic tight limits per query (honors client-requested limit if specified)
     const clientAttLimit = parseInt(searchParams.get("attendanceLimit") || searchParams.get("limit") || "", 10);
     const ATTENDANCE_LIMIT = Number.isFinite(clientAttLimit) && clientAttLimit > 0
-      ? Math.min(clientAttLimit, 100000)
-      : (role === "student" ? 1000 : role === "mentor" ? 3000 : 50000);
+      ? Math.min(clientAttLimit, 300000)
+      : (role === "student" ? 1500 : role === "mentor" ? 5000 : 250000);
 
     // ── FAST PATH: attendance-only re-fetch (used after bulk import / mentor mark) ──
     if (fields === "attendance") {

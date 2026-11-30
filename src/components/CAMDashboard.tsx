@@ -11067,6 +11067,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [dateModalSearch, setDateModalSearch] = useState("");
   const [dateModalStatusFilter, setDateModalStatusFilter] = useState<"all" | "present" | "absent" | "od" | "unmarked">("all");
   const [dateModalDeptFilter, setDateModalDeptFilter] = useState("all");
+  const [dateModalSemFilter, setDateModalSemFilter] = useState("all");
+  const [dateModalSecFilter, setDateModalSecFilter] = useState("all");
   const [dateModalCohortFilter, setDateModalCohortFilter] = useState("all");
 
   // 6. Tasks & Issues states
@@ -19088,8 +19090,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   // 1. Scope students by selected Department & Cohort filters first
                   const deptCohortScopedRows = allModalStudentRows.filter((r) => {
                     const matchesDept = dateModalDeptFilter === "all" || r.student.department === dateModalDeptFilter;
-                    const matchesCohort = dateModalCohortFilter === "all" || r.student.classGroup === dateModalCohortFilter;
-                    return matchesDept && matchesCohort;
+                    const matchesSem = dateModalSemFilter === "all" || isSameSemester(r.student.semester, dateModalSemFilter) || `Semester ${parseCohort(r.student.classGroup).semester}` === dateModalSemFilter;
+                    const stSec = (parseCohort(r.student.classGroup).section || (r.student as any).section || "").toUpperCase();
+                    const matchesSec = dateModalSecFilter === "all" || stSec === dateModalSecFilter;
+                    return matchesDept && matchesSem && matchesSec;
                   });
 
                   // 2. Calculate summary counts & percentages dynamically for the scoped cohort/department
@@ -19132,6 +19136,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           setDateModalSearch("");
                           setDateModalStatusFilter("all");
                           setDateModalDeptFilter("all");
+                          setDateModalSemFilter("all");
+                          setDateModalSecFilter("all");
                           setDateModalCohortFilter("all");
                         }
                       }}
@@ -19244,33 +19250,61 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             </div>
 
                             {modalAvailableDepts.length > 1 && (
-                              <select aria-label="Department filter"
+                              <select aria-label="Course filter"
                                 value={dateModalDeptFilter}
                                 onChange={(e) => {
                                   setDateModalDeptFilter(e.target.value);
-                                  setDateModalCohortFilter("all");
+                                  setDateModalSecFilter("all");
                                 }}
                                 className="py-1.5 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
                               >
-                                <option value="all">All Departments ({modalAvailableDepts.length})</option>
+                                <option value="all">All Courses ({modalAvailableDepts.length})</option>
                                 {modalAvailableDepts.map(d => (
                                   <option key={d} value={d}>{d}</option>
                                 ))}
                               </select>
                             )}
 
-                            {modalAvailableCohorts.length > 1 && (
-                              <select aria-label="Cohort filter"
-                                value={dateModalCohortFilter}
-                                onChange={(e) => setDateModalCohortFilter(e.target.value)}
-                                className="py-1.5 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 max-w-[200px] truncate"
-                              >
-                                <option value="all">All Cohorts ({modalAvailableCohorts.length})</option>
-                                {modalAvailableCohorts.map(c => (
-                                  <option key={c} value={c}>{c}</option>
-                                ))}
-                              </select>
-                            )}
+                            <select aria-label="Semester filter"
+                              value={dateModalSemFilter}
+                              onChange={(e) => {
+                                setDateModalSemFilter(e.target.value);
+                                setDateModalSecFilter("all");
+                              }}
+                              className="py-1.5 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
+                            >
+                              <option value="all">All Semesters</option>
+                              {(() => {
+                                const selCourse = collegeCourses.find(c => c.name === dateModalDeptFilter);
+                                const maxSem = (selCourse?.years || 3) * 2;
+                                return Array.from({ length: maxSem }, (_, i) => `Semester ${i + 1}`).map(sem => (
+                                  <option key={sem} value={sem}>{sem}</option>
+                                ));
+                              })()}
+                            </select>
+
+                            {(() => {
+                              if (dateModalDeptFilter === "all") return null;
+                              const selCourse = collegeCourses.find(c => c.name === dateModalDeptFilter);
+                              const secOpts = getAvailableSectionsForCourse(
+                                selCourse || { name: dateModalDeptFilter },
+                                collegeStudents,
+                                dateModalSemFilter !== "all" ? dateModalSemFilter : undefined
+                              );
+                              if (secOpts.length === 0) return null;
+                              return (
+                                <select aria-label="Section filter"
+                                  value={dateModalSecFilter}
+                                  onChange={(e) => setDateModalSecFilter(e.target.value)}
+                                  className="py-1.5 px-3 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
+                                >
+                                  <option value="all">All Sections</option>
+                                  {secOpts.map(sec => (
+                                    <option key={sec} value={sec}>Section {sec}</option>
+                                  ))}
+                                </select>
+                              );
+                            })()}
                           </div>
 
                           <div className="flex items-center gap-1 w-full sm:w-auto overflow-x-auto">
