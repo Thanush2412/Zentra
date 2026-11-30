@@ -433,9 +433,9 @@ export async function GET(request: Request) {
       },
       {
         sql: (isStudent && userId) ? "SELECT * FROM student_tracker WHERE student_id = ? OR student_id IN (SELECT id FROM students WHERE id = ? OR email = ?) ORDER BY updated_at DESC LIMIT 250"
-          : (collegeId && (isCM || isMentor)) ? "SELECT * FROM student_tracker WHERE student_id IN (SELECT id FROM students WHERE college_id = ?) OR graded_by = ? ORDER BY updated_at DESC LIMIT 5000"
-          : isKAM ? `SELECT * FROM student_tracker WHERE student_id IN (${kamStudents}) ORDER BY updated_at DESC LIMIT 10000`
-          : isAdmin ? "SELECT * FROM student_tracker ORDER BY updated_at DESC LIMIT 10000" : "SELECT 1 WHERE 1=0",
+          : (collegeId && (isCM || isMentor)) ? "SELECT * FROM student_tracker WHERE student_id IN (SELECT id FROM students WHERE college_id = ?) OR graded_by = ? ORDER BY updated_at DESC LIMIT 25000"
+          : isKAM ? `SELECT * FROM student_tracker WHERE student_id IN (${kamStudents}) ORDER BY updated_at DESC LIMIT 25000`
+          : isAdmin ? "SELECT * FROM student_tracker ORDER BY updated_at DESC LIMIT 25000" : "SELECT 1 WHERE 1=0",
         params: (isStudent && userId) ? [userId, userId, userId] : (collegeId && (isCM || isMentor)) ? [collegeId, userId || ""] : isKAM ? [...kamCollegeIds] : []
       },
       { sql: needsDemo ? "SELECT * FROM sme_users" : "SELECT 1 WHERE 1=0", params: [] },
@@ -466,7 +466,7 @@ export async function GET(request: Request) {
           ? (collegeId ? [collegeId, userId || "", userId || "", collegeId] : [userId || "", userId || ""])
           : (collegeId && (isCM || isMentor) ? [userId || "", collegeId, collegeId] : isKAM ? [...kamCollegeIds, ...kamCollegeIds] : [])
       },
-      { sql: (isStudent && userId) ? "SELECT * FROM student_academic_tracker WHERE student_id = ? OR LOWER(student_email) = LOWER(?) OR student_email IN (SELECT email FROM students WHERE id = ? OR email = ?) ORDER BY updated_at DESC LIMIT 250" : (collegeId && (isCM || isMentor) ? "SELECT * FROM student_academic_tracker WHERE student_id IN (SELECT id FROM students WHERE college_id = ?) OR student_email IN (SELECT email FROM students WHERE college_id = ?) OR graded_by = ? ORDER BY updated_at DESC LIMIT 15000" : (isKAM ? `SELECT * FROM student_academic_tracker WHERE student_id IN (${kamStudents}) OR student_email IN (SELECT email FROM students WHERE college_id IN ${kamInClause}) ORDER BY updated_at DESC LIMIT 15000` : isAdmin ? "SELECT * FROM student_academic_tracker ORDER BY updated_at DESC LIMIT 15000" : "SELECT 1 WHERE 1=0")), params: (isStudent && userId) ? [userId, userId, userId, userId] : (collegeId && (isCM || isMentor) ? [collegeId, collegeId, userId || ""] : isKAM ? [...kamCollegeIds, ...kamCollegeIds] : []) },
+      { sql: (isStudent && userId) ? "SELECT * FROM student_academic_tracker WHERE student_id = ? OR LOWER(student_email) = LOWER(?) OR student_email IN (SELECT email FROM students WHERE id = ? OR email = ?) ORDER BY updated_at DESC LIMIT 250" : (collegeId && (isCM || isMentor) ? "SELECT * FROM student_academic_tracker WHERE student_id IN (SELECT id FROM students WHERE college_id = ?) OR student_email IN (SELECT email FROM students WHERE college_id = ?) OR graded_by = ? ORDER BY updated_at DESC LIMIT 75000" : (isKAM ? `SELECT * FROM student_academic_tracker WHERE student_id IN (${kamStudents}) OR student_email IN (SELECT email FROM students WHERE college_id IN ${kamInClause}) ORDER BY updated_at DESC LIMIT 75000` : isAdmin ? "SELECT * FROM student_academic_tracker ORDER BY updated_at DESC LIMIT 75000" : "SELECT 1 WHERE 1=0")), params: (isStudent && userId) ? [userId, userId, userId, userId] : (collegeId && (isCM || isMentor) ? [collegeId, collegeId, userId || ""] : isKAM ? [...kamCollegeIds, ...kamCollegeIds] : []) },
       { sql: needsDemo ? "SELECT * FROM sme_availability ORDER BY day_of_week, start_time" : "SELECT 1 WHERE 1=0", params: [] },
       { sql: "SELECT 1 WHERE 1=0", params: [] },
       { sql: "SELECT 1 WHERE 1=0", params: [] },
@@ -620,11 +620,11 @@ export async function GET(request: Request) {
     truncated(interviewEvaluations, 40, "interviewEvaluations");
     truncated(approvals, 40, "approvals");
     truncated(leaveBalances, 40, "leaveBalances");
-    truncated(weeklyTasks, 150, "weeklyTasks");
-    truncated(studentTracker, 250, "studentTracker");
-    truncated(academicTracker, 200, "academicTracker");
-    truncated(weeklyAcademicTasks, 200, "weeklyAcademicTasks");
-    truncated(studentAcademicTracker, 500, "studentAcademicTracker");
+    truncated(weeklyTasks, 2500, "weeklyTasks");
+    truncated(studentTracker, 25000, "studentTracker");
+    truncated(academicTracker, 5000, "academicTracker");
+    truncated(weeklyAcademicTasks, 5000, "weeklyAcademicTasks");
+    truncated(studentAcademicTracker, 75000, "studentAcademicTracker");
     truncated(demoSessions, CAPS.demoSessions, "demoSessions");
     truncated(demoSwapRequests, CAPS.demoSwaps, "demoSwapRequests");
 

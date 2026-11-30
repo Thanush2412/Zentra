@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     if (errorResponse) return errorResponse;
     const db = await getDb();
     const { searchParams } = new URL(request.url);
-    const collegeId = searchParams.get("collegeId");
+    const collegeId = searchParams.get("collegeId") || searchParams.get("college_id");
     const mentorId = searchParams.get("mentorId");
     const subject = searchParams.get("subject");
     const classGroup = searchParams.get("classGroup");
@@ -107,7 +107,7 @@ export async function GET(request: Request) {
       params.push(endDate);
     }
 
-    query += " ORDER BY date DESC, period_slot ASC LIMIT 500";
+    query += " ORDER BY date DESC, period_slot ASC LIMIT 5000";
 
     let weeklyTasksPromise;
     let studentTrackerPromise;
