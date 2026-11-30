@@ -786,6 +786,7 @@ CREATE TABLE IF NOT EXISTS demo_sessions (
     meet_link TEXT,
     missed_notified_at TEXT,
     reminder_5m_sent_at TEXT,
+    college_id VARCHAR(255),
     created_at VARCHAR(100) NOT NULL
 );
 
@@ -1496,4 +1497,8 @@ CREATE TABLE IF NOT EXISTS public.classroom_snaps (
     overall_rating NUMERIC,
     satisfaction_status TEXT
 );
+
+-- ── Demo Sessions: college_id scope ──────────────────────────────────────────────────────────
+ALTER TABLE demo_sessions ADD COLUMN IF NOT EXISTS college_id VARCHAR(255);
+CREATE INDEX IF NOT EXISTS idx_demo_sessions_college ON demo_sessions(college_id);
 
