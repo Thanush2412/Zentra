@@ -251,7 +251,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
                 className="px-4 py-2.5 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-2 shadow-md transition-all hover:scale-102 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>+ Log Observation (Open Studio)</span>
+                <span>Log Observation (Open Studio)</span>
               </button>
               <div className="bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10 text-xs font-bold">
                 <span className="text-amber-300 font-black">{recentLogs.length}</span> Total Logs Recorded
@@ -438,7 +438,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
             <div className="flex items-center gap-3 flex-wrap">
               <button
                 type="button"
-                onClick={() => setViewMode("directory")}
+                onClick={() => setIsStudentDirectoryOpen(true)}
                 className="px-4 py-2 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-2 shadow-md transition-all hover:scale-102 cursor-pointer"
               >
                 <Users className="w-4 h-4" />
