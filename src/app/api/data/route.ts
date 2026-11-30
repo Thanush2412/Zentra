@@ -174,17 +174,36 @@ export async function GET(request: Request) {
       ? Math.min(clientAttLimit, 100000)
       : (role === "student" ? 1500 : role === "mentor" ? 3000 : (fields === "attendance" ? 80000 : 15000));
 
-    // Optional explicit date range for fast surgical attendance queries (avoids loading all history at once)
+    // Optional explicit date range & department/semester/section filters for fast surgical attendance queries
     const rawStartDate = searchParams.get("startDate") || "";
     const rawEndDate = searchParams.get("endDate") || "";
     const hasDateRange = /^\d{4}-\d{2}-\d{2}$/.test(rawStartDate) && /^\d{4}-\d{2}-\d{2}$/.test(rawEndDate);
+    const filterDept = (searchParams.get("department") || "").trim();
+    const filterSem = (searchParams.get("semester") || "").trim();
+    const filterSec = (searchParams.get("section") || "").trim();
 
-    // ── FAST PATH: attendance-only re-fetch (used after bulk import / mentor mark / date range filter) ──
+    // ── FAST PATH: attendance-only re-fetch (used after bulk import / mentor mark / date+dept filter) ──
     if (fields === "attendance") {
       let attSql: string;
       let attParams: any[];
       const dateCond = hasDateRange ? `sa.dateStr >= ? AND sa.dateStr <= ?` : `sa.dateStr >= ?`;
-      const dateArgs = hasDateRange ? [rawStartDate, rawEndDate] : [fullDateThreshold];
+      const dateArgs: any[] = hasDateRange ? [rawStartDate, rawEndDate] : [fullDateThreshold];
+      const studentFilterClauses: string[] = [];
+      const studentFilterArgs: any[] = [];
+      if (filterDept && filterDept !== "all") {
+        studentFilterClauses.push(`LOWER(TRIM(st.department)) = LOWER(TRIM(?))`);
+        studentFilterArgs.push(filterDept);
+      }
+      if (filterSem && filterSem !== "all") {
+        studentFilterClauses.push(`LOWER(TRIM(st.semester)) = LOWER(TRIM(?))`);
+        studentFilterArgs.push(filterSem);
+      }
+      if (filterSec && filterSec !== "all") {
+        studentFilterClauses.push(`UPPER(TRIM(COALESCE(st.section, ''))) = UPPER(TRIM(?))`);
+        studentFilterArgs.push(filterSec);
+      }
+      const extraJoinCond = studentFilterClauses.length ? ` AND ${studentFilterClauses.join(" AND ")}` : "";
+
       if (role === "student" && userId) {
         attSql = `SELECT id, studentId, slotId, dateStr, status, type, mode, markedBy, timestamp, attendanceTypeSub, coveredSubject FROM student_attendance WHERE studentId = ? ORDER BY dateStr DESC LIMIT ${ATTENDANCE_LIMIT}`;
         attParams = [userId];
@@ -192,11 +211,14 @@ export async function GET(request: Request) {
         attSql = mentorAttendanceSql(ATTENDANCE_LIMIT);
         attParams = [userId, mentorDateThreshold, userId, mentorDateThreshold];
       } else if (role === "kam") {
-        attSql = `SELECT sa.id, sa.studentId, sa.slotId, sa.dateStr, sa.status, sa.type, sa.mode, sa.markedBy, sa.timestamp, sa.attendanceTypeSub, sa.coveredSubject FROM student_attendance sa JOIN students st ON sa.studentId = st.id WHERE st.college_id IN ${kamInClause} AND ${dateCond} ORDER BY sa.dateStr DESC LIMIT ${ATTENDANCE_LIMIT}`;
-        attParams = [...kamCollegeIds, ...dateArgs];
+        attSql = `SELECT sa.id, sa.studentId, sa.slotId, sa.dateStr, sa.status, sa.type, sa.mode, sa.markedBy, sa.timestamp, sa.attendanceTypeSub, sa.coveredSubject FROM student_attendance sa JOIN students st ON sa.studentId = st.id WHERE st.college_id IN ${kamInClause} AND ${dateCond}${extraJoinCond} ORDER BY sa.dateStr DESC LIMIT ${ATTENDANCE_LIMIT}`;
+        attParams = [...kamCollegeIds, ...dateArgs, ...studentFilterArgs];
       } else if (collegeId) {
-        attSql = `SELECT sa.id, sa.studentId, sa.slotId, sa.dateStr, sa.status, sa.type, sa.mode, sa.markedBy, sa.timestamp, sa.attendanceTypeSub, sa.coveredSubject FROM student_attendance sa JOIN students st ON sa.studentId = st.id WHERE st.college_id = ? AND ${dateCond} ORDER BY sa.dateStr DESC LIMIT ${ATTENDANCE_LIMIT}`;
-        attParams = [collegeId, ...dateArgs];
+        attSql = `SELECT sa.id, sa.studentId, sa.slotId, sa.dateStr, sa.status, sa.type, sa.mode, sa.markedBy, sa.timestamp, sa.attendanceTypeSub, sa.coveredSubject FROM student_attendance sa JOIN students st ON sa.studentId = st.id WHERE st.college_id = ? AND ${dateCond}${extraJoinCond} ORDER BY sa.dateStr DESC LIMIT ${ATTENDANCE_LIMIT}`;
+        attParams = [collegeId, ...dateArgs, ...studentFilterArgs];
+      } else if (extraJoinCond) {
+        attSql = `SELECT sa.id, sa.studentId, sa.slotId, sa.dateStr, sa.status, sa.type, sa.mode, sa.markedBy, sa.timestamp, sa.attendanceTypeSub, sa.coveredSubject FROM student_attendance sa JOIN students st ON sa.studentId = st.id WHERE ${dateCond}${extraJoinCond} ORDER BY sa.dateStr DESC LIMIT ${ATTENDANCE_LIMIT}`;
+        attParams = [...dateArgs, ...studentFilterArgs];
       } else {
         const plainCond = hasDateRange ? `dateStr >= ? AND dateStr <= ?` : `dateStr >= ?`;
         attSql = `SELECT id, studentId, slotId, dateStr, status, type, mode, markedBy, timestamp, attendanceTypeSub, coveredSubject FROM student_attendance WHERE ${plainCond} ORDER BY dateStr DESC LIMIT ${ATTENDANCE_LIMIT}`;
