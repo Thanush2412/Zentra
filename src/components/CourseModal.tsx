@@ -72,6 +72,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
     end_year: string;
     default_room: string;
     default_shift: string;
+    sections: string;
     incharge_mentor_id: string;
     incharge_mentor_name: string;
   }>({
@@ -88,6 +89,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
     end_year: (currentYear + 3).toString(),
     default_room: "",
     default_shift: "general",
+    sections: "",
     incharge_mentor_id: "",
     incharge_mentor_name: ""
   });
@@ -122,6 +124,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         end_year: editingCourse.end_year || (currentYear + yrs).toString(),
         default_room: editingCourse.default_room || "",
         default_shift: editingCourse.default_shift || "general",
+        sections: editingCourse.sections || "",
         incharge_mentor_id: editingCourse.incharge_mentor_id || "",
         incharge_mentor_name: editingCourse.incharge_mentor_name || ""
       });
@@ -141,6 +144,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         end_year: (currentYear + 3).toString(),
         default_room: "",
         default_shift: "general",
+        sections: "",
         incharge_mentor_id: "",
         incharge_mentor_name: ""
       });
@@ -331,6 +335,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
         description: form.description?.trim() || "",
         default_shift: form.default_shift || "general",
         shift_based: isShiftSplit ? 1 : 0,
+        sections: form.sections.split(/[,;/]+/).map(s => s.trim().toUpperCase()).filter(Boolean).join(","),
         incharge_mentor_id: form.incharge_mentor_id || null,
         incharge_mentor_name: form.incharge_mentor_name || null
       };
@@ -540,6 +545,21 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                 <option value="both">Both Shifts (Shift 1 &amp; 2)</option>
                 <option value="all">Both Shifts + General</option>
               </select>
+            </div>
+
+            {/* Sections (Optional) */}
+            <div className="space-y-1 sm:col-span-2">
+              <label className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
+                Sections <span className="text-slate-400 font-normal">(Optional — comma-separated, e.g. A, B)</span>
+              </label>
+              <input
+                type="text"
+                aria-label="Sections (Optional)"
+                placeholder="Leave blank if no sections, or enter e.g. A, B"
+                value={form.sections}
+                onChange={(e) => setForm(prev => ({ ...prev, sections: e.target.value.toUpperCase() }))}
+                className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-2 font-bold uppercase focus:outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 text-slate-800"
+              />
             </div>
 
             {/* Semester / Batch Dates */}

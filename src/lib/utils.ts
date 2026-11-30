@@ -2087,6 +2087,64 @@ export function expandCoursesWithSections(
 }
 
 /**
+ * Returns sorted section codes (e.g. ["A", "B"]) for a course + optional year/semester,
+ * combining `course.sections` with any section codes present on enrolled students.
+ */
+export function getAvailableSectionsForCourse(
+  course?: { name?: string; code?: string; sections?: string | null } | null,
+  students: Array<{ department?: string | null; classGroup?: string | null; semester?: string | null }> = [],
+  semesterOrYear?: string | number
+): string[] {
+  const secSet = new Set<string>();
+  const targetYear = (() => {
+    if (!semesterOrYear) return 0;
+    if (typeof semesterOrYear === "number") return semesterOrYear;
+    const num = parseInt(String(semesterOrYear).replace(/\D/g, "") || "0", 10);
+    if (!num) return 0;
+    return /sem/i.test(String(semesterOrYear)) ? Math.ceil(num / 2) : num;
+  })();
+
+  const cName = (course?.name || "").trim().toLowerCase();
+  const cCode = (course?.code || "").trim().toLowerCase();
+
+  let hasStudentsInYear = false;
+  let hasSectionedStudentInYear = false;
+  for (const st of students || []) {
+    const stDept = (st.department || "").trim().toLowerCase();
+    const stCg = (st.classGroup || "").trim();
+    const parsed = parseCohort(stCg);
+    const belongs =
+      !cName ||
+      stDept === cName ||
+      (cCode && stDept === cCode) ||
+      parsed.courseName.toLowerCase() === cName ||
+      stCg.toLowerCase().replace(/^[ivx]+\s+/i, "").replace(/\s*-\s*[a-z0-9]+$/i, "").trim() === cName;
+    if (!belongs) continue;
+    if (targetYear > 0 && parsed.year !== targetYear) continue;
+    hasStudentsInYear = true;
+    if (parsed.section) {
+      hasSectionedStudentInYear = true;
+      secSet.add(parsed.section.toUpperCase());
+    }
+  }
+
+  // If we filtered to a specific year that has students with NO section split (e.g. III BCA), return []
+  if (targetYear > 0 && hasStudentsInYear && !hasSectionedStudentInYear) {
+    return [];
+  }
+
+  if (course?.sections) {
+    String(course.sections)
+      .split(/[,;/]+/)
+      .map(s => s.trim().toUpperCase())
+      .filter(Boolean)
+      .forEach(s => secSet.add(s));
+  }
+
+  return Array.from(secSet).sort();
+}
+
+/**
  * Parses a course-section label like "BCA - A" into its base courseName ("BCA") and section ("A").
  */
 export function parseCourseSectionLabel(

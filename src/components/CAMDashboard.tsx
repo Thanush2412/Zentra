@@ -55,7 +55,7 @@ import {
   AreaChart, Area, CartesianGrid, ReferenceLine
 } from "recharts";
 import dynamic from "next/dynamic";
-import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort, expandCoursesWithSections, parseCourseSectionLabel } from "../lib/utils";
+import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort, expandCoursesWithSections, parseCourseSectionLabel, getAvailableSectionsForCourse } from "../lib/utils";
 import { ECAMPUS_LOGO_BASE64 } from "../lib/brandLogoBase64";
 import { isSuperAdminSession } from "@/lib/superadmin";
 import { parseSubjectInput } from "@/lib/subjectParser";
@@ -9079,6 +9079,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [studentDirSearch, setStudentDirSearch] = useState("");
   const [studentDirDeptFilter, setStudentDirDeptFilter] = useState("all");
   const [studentSemFilter, setStudentSemFilter] = useState("all");
+  const [studentDirSecFilter, setStudentDirSecFilter] = useState("all");
   const [studentShiftFilter, setStudentShiftFilter] = useState("all");
   const [selectedStudentForDetail, setSelectedStudentForDetail] = useState<any | null>(null);
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
@@ -9087,7 +9088,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
   useEffect(() => {
     setStudentListPage(1);
-  }, [studentDirSearch, studentDirDeptFilter, studentSemFilter, studentShiftFilter, activeCollegeId]);
+  }, [studentDirSearch, studentDirDeptFilter, studentSemFilter, studentDirSecFilter, studentShiftFilter, activeCollegeId]);
 
   // Attendance Directory & Date-Wise Monitoring States
   const [attendanceDate, setAttendanceDate] = useState(() => new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0]);
@@ -9263,6 +9264,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [camAcadDeptFilter, setCamAcadDeptFilter] = useState<string>("all");
   const [camAcadCohortFilter, setCamAcadCohortFilter] = useState<string>("all");
   const [camAcadSemFilter, setCamAcadSemFilter] = useState<string>("all");
+  const [camAcadSecFilter, setCamAcadSecFilter] = useState<string>("all"); // Section filter for lesson_conduction tab
   const [camAcadMentorFilter, setCamAcadMentorFilter] = useState<string>("all");
   const [camAcadSubjectFilter, setCamAcadSubjectFilter] = useState<string>("all");
   const [camAcadUnitFilter, setCamAcadUnitFilter] = useState<string>("all");
@@ -9278,6 +9280,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [camAcadWeeklyWeek, setCamAcadWeeklyWeek] = useState<string>("1");
   const [camAcadWeeklyFrom, setCamAcadWeeklyFrom] = useState<string>("");
   const [camAcadWeeklyTo, setCamAcadWeeklyTo] = useState<string>("");
+  const [camAcadWeeklySec, setCamAcadWeeklySec] = useState<string>(""); // Section filter for academic_tracker tab
   // CM Demo Schedule (View-Only) states
   const [camDemoMentorFilter, setCamDemoMentorFilter] = useState<string>("all");
   const [camDemoFromDate, setCamDemoFromDate] = useState<string>(() => shiftDateStr(getLocalDateStr(), -7));
@@ -10294,6 +10297,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [camTrackerSubView, setCamTrackerSubView] = useState<"tracker" | "interviews">("tracker");
   const [camTrackerDept, setCamTrackerDept] = useState("");
   const [camTrackerSemester, setCamTrackerSemester] = useState("");
+  const [camTrackerSec, setCamTrackerSec] = useState(""); // Section filter for tracker tab
   const [camTrackerSubject, setCamTrackerSubject] = useState("");
   const [camTrackerFilterMode, setCamTrackerFilterMode] = useState<"week" | "date">("date");
   const [camTrackerWeek, setCamTrackerWeek] = useState<number | "">("");
@@ -10770,6 +10774,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   // States for divided cohort filters
   const [selectedCohortCourse, setSelectedCohortCourse] = useState("");
   const [selectedCohortSem, setSelectedCohortSem] = useState("");
+  const [selectedCohortSection, setSelectedCohortSection] = useState("");
 
   // 1. Academic Configuration states
   const academicYears = dbAcademicYears;
@@ -11052,6 +11057,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [studentSearch, setStudentSearch] = useState("");
   const deferredStudentSearch = useDeferredValue(studentSearch);
   const [studentDeptFilter, setStudentDeptFilter] = useState("all");
+  const [studentSecFilter, setStudentSecFilter] = useState("all");
   const [studentBatchFilter, setStudentBatchFilter] = useState("all");
   const [studentAttendanceFilter, setStudentAttendanceFilter] = useState("all");
   const [attendancePage, setAttendancePage] = useState(1);
@@ -11379,10 +11385,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         (s.roll_number && s.roll_number.toLowerCase().includes(q)) ||
         s.id.toLowerCase().includes(q);
       const matchesDept = studentDeptFilter === "all" || s.department === studentDeptFilter || isDeptSubjectMatch(s.department, studentDeptFilter);
+      const stSec = (parseCohort(s.classGroup).section || (s as any).section || "").toUpperCase();
+      const matchesSec = studentSecFilter === "all" || stSec === studentSecFilter;
       const matchesBatch = studentBatchFilter === "all" || s.classGroup === studentBatchFilter || isCohortMatch(s.classGroup, studentBatchFilter);
-      return matchesSearch && matchesDept && matchesBatch;
+      return matchesSearch && matchesDept && matchesSec && matchesBatch;
     });
-  }, [collegeStudents, deferredStudentSearch, studentDeptFilter, studentBatchFilter]);
+  }, [collegeStudents, deferredStudentSearch, studentDeptFilter, studentSecFilter, studentBatchFilter]);
 
   /** Dates that count toward compliance (holidays and non-working Sundays removed once) */
   const attMonitoringComplianceDates = useMemo(() => {
@@ -11471,9 +11479,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
 
   // Helper to find matching batch
-  const findMatchingBatch = (course: string, sem: string, targetShift?: "shift_1" | "shift_2" | "general") => {
+  const findMatchingBatch = (course: string, sem: string, targetShift?: "shift_1" | "shift_2" | "general", targetSection?: string) => {
     if (!course) return activeBatches[0] || "";
     const sh = targetShift || viewerShift;
+    const sec = (targetSection || "").trim().toUpperCase();
+
+    const isBatchSecMatch = (cg: string) => {
+      if (!sec) return true;
+      return parseCohort(cg).section.toUpperCase() === sec;
+    };
 
     const isBatchSemMatch = (cg: string) => {
       if (!sem) return true;
@@ -11498,10 +11512,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       return c === course || isSubjectNameMatch(c, course);
     };
 
-    // 1. Try to find a batch in activeBatches matching course, sem, and specifically the target shift
+    // 1. Try to find a batch in activeBatches matching course, sem, section, and specifically the target shift
     const matchWithShift = activeBatches.find(cg => {
       if (!isBatchCourseMatch(cg)) return false;
       if (!isBatchSemMatch(cg)) return false;
+      if (!isBatchSecMatch(cg)) return false;
 
       const cgLower = cg.toLowerCase();
       const hasShiftSlots = collegeSlots.some(sl => sl.classGroup === cg && (sl.shift || "general").toLowerCase() === sh.toLowerCase());
@@ -11514,11 +11529,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     });
     if (matchWithShift) return matchWithShift;
 
-    // 2. Fallback to any batch matching course and sem
-    const matchCourseSem = activeBatches.find(cg => isBatchCourseMatch(cg) && isBatchSemMatch(cg));
+    // 2. Fallback to any batch matching course, sem, and section
+    const matchCourseSem = activeBatches.find(cg => isBatchCourseMatch(cg) && isBatchSemMatch(cg) && isBatchSecMatch(cg));
     if (matchCourseSem) return matchCourseSem;
 
-    // 3. Fallback to any batch matching course
+    // 3. Fallback to any batch matching course and section
+    const matchCourseSec = sec ? activeBatches.find(cg => isBatchCourseMatch(cg) && isBatchSecMatch(cg)) : undefined;
+    if (matchCourseSec) return matchCourseSec;
+
+    // 4. Fallback to any batch matching course
     const matchCourseOnly = activeBatches.find(cg => isBatchCourseMatch(cg));
     return matchCourseOnly || activeBatches[0] || "";
   };
@@ -11592,19 +11611,34 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     const preferredSem = sems.find(s => s === "Semester 2" || s === "Semester 4" || s === "Semester 6") || sems[0] || "Semester 2";
     setSelectedCohortSem(preferredSem);
 
-    const matched = findMatchingBatch(course, preferredSem, viewerShift);
+    const courseObj = collegeCourses.find(c => c.name === course);
+    const secs = getAvailableSectionsForCourse(courseObj || { name: course }, collegeStudents, preferredSem);
+    const nextSec = secs[0] || "";
+    setSelectedCohortSection(nextSec);
+
+    const matched = findMatchingBatch(course, preferredSem, viewerShift, nextSec);
     setViewerClassGroup(matched);
   };
 
   const handleCohortSemChange = (sem: string) => {
     setSelectedCohortSem(sem);
-    const matched = findMatchingBatch(selectedCohortCourse, sem, viewerShift);
+    const courseObj = collegeCourses.find(c => c.name === selectedCohortCourse);
+    const secs = getAvailableSectionsForCourse(courseObj || { name: selectedCohortCourse }, collegeStudents, sem);
+    const nextSec = secs.includes(selectedCohortSection) ? selectedCohortSection : (secs[0] || "");
+    setSelectedCohortSection(nextSec);
+    const matched = findMatchingBatch(selectedCohortCourse, sem, viewerShift, nextSec);
+    setViewerClassGroup(matched);
+  };
+
+  const handleCohortSectionChange = (sec: string) => {
+    setSelectedCohortSection(sec);
+    const matched = findMatchingBatch(selectedCohortCourse, selectedCohortSem, viewerShift, sec);
     setViewerClassGroup(matched);
   };
 
   const handleViewerShiftChange = (sh: "shift_1" | "shift_2" | "general") => {
     setViewerShift(sh);
-    const matched = findMatchingBatch(selectedCohortCourse, selectedCohortSem, sh);
+    const matched = findMatchingBatch(selectedCohortCourse, selectedCohortSem, sh, selectedCohortSection);
     if (matched) {
       setViewerClassGroup(matched);
     }
@@ -17152,6 +17186,31 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             </select>
                           </div>
 
+                          {/* Section Dropdown — only shown when selected course+semester has sections */}
+                          {(() => {
+                            const secs = getAvailableSectionsForCourse(
+                              currentCourseObj || { name: selectedCohortCourse },
+                              collegeStudents,
+                              selectedCohortSem
+                            );
+                            if (secs.length === 0) return null;
+                            const activeSec = secs.includes(selectedCohortSection) ? selectedCohortSection : secs[0];
+                            return (
+                              <div className="flex items-center gap-2">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Section:</span>
+                                <select aria-label="Section filter"
+                                  value={activeSec}
+                                  onChange={e => handleCohortSectionChange(e.target.value)}
+                                  className="px-3 py-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-[#181820] text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer shadow-sm focus:ring-1 focus:ring-amber-500"
+                                >
+                                  {secs.map(sec => (
+                                    <option key={sec} value={sec}>Section {sec}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            );
+                          })()}
+
                           {hasShifts && (
                             <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80 shadow-xs">
                               {(["shift_1", "shift_2", "general"] as const).map(sh => (
@@ -18645,7 +18704,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Department filter */}
                     <select aria-label="Student department filter"
                       value={studentDeptFilter}
-                      onChange={e => setStudentDeptFilter(e.target.value)}
+                      onChange={e => {
+                        setStudentDeptFilter(e.target.value);
+                        setStudentSecFilter("all");
+                      }}
                       className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
                     >
                       <option value="all">All Departments</option>
@@ -18653,6 +18715,26 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         <option key={d} value={d}>{d}</option>
                       ))}
                     </select>
+
+                    {/* Section filter — only shown when selected department has sections */}
+                    {(() => {
+                      if (studentDeptFilter === "all") return null;
+                      const selCourse = collegeCourses.find(c => c.name === studentDeptFilter);
+                      const secOpts = getAvailableSectionsForCourse(selCourse || { name: studentDeptFilter }, collegeStudents);
+                      if (secOpts.length === 0) return null;
+                      return (
+                        <select aria-label="Student section filter"
+                          value={studentSecFilter}
+                          onChange={e => setStudentSecFilter(e.target.value)}
+                          className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
+                        >
+                          <option value="all">All Sections</option>
+                          {secOpts.map(sec => (
+                            <option key={sec} value={sec}>Section {sec}</option>
+                          ))}
+                        </select>
+                      );
+                    })()}
 
                     {/* Batch filter */}
                     <select aria-label="Student batch filter"
@@ -20894,14 +20976,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             const acadSourceCourses = collegeCourses.length > 0
               ? collegeCourses
               : departmentsList.filter(d => matchesCollege(d.college_id));
-            const acadCourses = expandCoursesWithSections(acadSourceCourses, collegeStudents);
+            // Separate Course / Semester / Section: show canonical course names only
+            const acadCourseNames = acadSourceCourses.map(c => c.name.trim()).filter(Boolean);
 
-            const activeDept = (camAcadWeeklyDept && acadCourses.includes(camAcadWeeklyDept))
+            const activeBaseDept = (camAcadWeeklyDept && acadCourseNames.includes(camAcadWeeklyDept))
               ? camAcadWeeklyDept
-              : acadCourses[0] || "";
+              : acadCourseNames[0] || "";
 
-            const { courseName: activeBaseDept, section: activeSection } = parseCourseSectionLabel(activeDept, collegeCourses);
             const selectedCourseObj = collegeCourses.find(c => c.name.trim().toLowerCase() === activeBaseDept.trim().toLowerCase());
+
+            // Available sections for the selected course + current semester
+            const selectedSemNumForSec = parseInt((camAcadWeeklySem || "").replace(/\D/g, "") || "0", 10);
+            const selectedYearForSec = selectedSemNumForSec > 0 ? Math.ceil(selectedSemNumForSec / 2) : 0;
+            const availableSectionsForCourse = getAvailableSectionsForCourse(selectedCourseObj, collegeStudents, selectedYearForSec || activeBaseDept);
+            const activeSection = availableSectionsForCourse.includes(camAcadWeeklySec) ? camAcadWeeklySec : (availableSectionsForCourse[0] || "");
 
             const matchesCourseName = (studentDeptOrClass: string, courseName: string, courseCode?: string) => {
               if (!studentDeptOrClass || !courseName) return false;
@@ -20977,7 +21065,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               return false;
             });
 
-            const activeClassGroup = cohortStudents[0]?.classGroup || `${activeDept} - ${activeSemester}`;
+            const activeClassGroup = cohortStudents[0]?.classGroup || `${activeBaseDept}${activeSection ? ` - ${activeSection}` : ""} - ${activeSemester}`;
 
             // The selected week or date range determines which weekly task (and marks week) is active.
             const matchingTasks = (weeklyAcademicTasks || []).filter(t => {
@@ -21065,7 +21153,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, "Academic_Marks");
-                XLSX.writeFile(wb, `CAM_Academic_Marks_${activeDept}_Sem${activeSemester}_W${activeWeek}.xlsx`);
+                XLSX.writeFile(wb, `CAM_Academic_Marks_${activeBaseDept}${activeSection ? `_${activeSection}` : ""}_Sem${activeSemester}_W${activeWeek}.xlsx`);
                 toast("Academic marks exported to Excel!", "success");
               } catch (err: any) {
                 toast("Export failed: " + err.message, "error");
@@ -21134,19 +21222,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     {/* Cascading Filter Bar */}
                     <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
                       <div className="space-y-1.5">
-                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
+                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Course</label>
                         <select
-                          aria-label="Department"
-                          value={activeDept}
+                          aria-label="Course"
+                          value={activeBaseDept}
                           onChange={(e) => {
                             setCamAcadWeeklyDept(e.target.value);
                             setCamAcadWeeklySem("");
                             setCamAcadWeeklySubj("");
+                            setCamAcadWeeklySec("");
                           }}
                           className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-white"
                         >
-                          {acadCourses.map(d => <option key={d} value={d}>{d}</option>)}
-                          {acadCourses.length === 0 && <option value="">No departments</option>}
+                          {acadCourseNames.map(d => <option key={d} value={d}>{d}</option>)}
+                          {acadCourseNames.length === 0 && <option value="">No courses</option>}
                         </select>
                       </div>
 
@@ -21158,12 +21247,30 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           onChange={(e) => {
                             setCamAcadWeeklySem(e.target.value);
                             setCamAcadWeeklySubj("");
+                            setCamAcadWeeklySec("");
                           }}
                           className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-white"
                         >
                           {finalSemesters.map(s => <option key={s} value={s}>{s}</option>)}
                         </select>
                       </div>
+
+                      {/* Section dropdown — only shown when the selected course+semester has sections */}
+                      {availableSectionsForCourse.length > 0 && (
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
+                          <select
+                            aria-label="Section"
+                            value={activeSection}
+                            onChange={(e) => setCamAcadWeeklySec(e.target.value)}
+                            className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-white"
+                          >
+                            {availableSectionsForCourse.map(sec => (
+                              <option key={sec} value={sec}>Section {sec}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
 
                       <div className="space-y-1.5">
                         <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Subject</label>
@@ -21496,10 +21603,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   // Filtered records
                   const filteredLogs = campusLogs.filter(log => {
                     if (camAcadDeptFilter !== "all") {
-                      const { courseName: filterCourseName, section: filterSection } = parseCourseSectionLabel(camAcadDeptFilter, collegeCourses);
+                      // Now camAcadDeptFilter is a canonical course name (not "BCA - A")
+                      const filterCourseName = camAcadDeptFilter;
                       const logClass = (log.class_group || "").toLowerCase().trim();
                       const logParsed = parseCohort(log.class_group || "");
-                      if (filterSection && logParsed.section.toUpperCase() !== filterSection) return false;
+                      // Filter by section separately via camAcadSecFilter
+                      if (camAcadSecFilter !== "all" && logParsed.section.toUpperCase() !== camAcadSecFilter) return false;
 
                       const cLower = filterCourseName.toLowerCase().trim();
                       const courseObj = collegeCourses.find(c => c.name.trim().toLowerCase() === cLower);
@@ -21514,6 +21623,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         resolvedDept.includes(cLower) ||
                         (cCodeLower && (logClass === cCodeLower || logClass.includes(cCodeLower)));
                       if (!matchesCourse) return false;
+                    } else if (camAcadSecFilter !== "all") {
+                      // No course filter but section filter active
+                      const logParsed = parseCohort(log.class_group || "");
+                      if (logParsed.section.toUpperCase() !== camAcadSecFilter) return false;
                     }
                     if (camAcadCohortFilter !== "all") {
                       if ((log.class_group || "").toLowerCase().trim() !== camAcadCohortFilter.toLowerCase().trim()) return false;
@@ -21649,19 +21762,41 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       {/* Multi-Filter Bar with Checkmark Dropdowns */}
                       <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-card space-y-3 relative z-30 overflow-visible">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs font-semibold relative z-40">
-                          {/* Department Filter */}
+                          {/* Department Filter → now separate Course + Section */}
                           <CheckmarkSelect
-                            label="Department"
+                            label="Course"
                             value={camAcadDeptFilter}
                             onChange={val => {
                               setCamAcadDeptFilter(val);
+                              setCamAcadSecFilter("all");
                               setCamAcadPage(1);
                             }}
                             options={[
-                              { value: "all", label: "All Departments" },
-                              ...availableDepts.map(d => ({ value: d, label: d }))
+                              { value: "all", label: "All Courses" },
+                              ...(collegeCourses.length > 0 ? collegeCourses : departmentsList.filter(d => !activeCollegeId || d.college_id === activeCollegeId))
+                                .map(c => ({ value: c.name, label: c.name }))
                             ]}
                           />
+
+                          {/* Section Filter — only shown when selected course has sections */}
+                          {(() => {
+                            const selCourse = collegeCourses.find(c => c.name === camAcadDeptFilter);
+                            const semNumForSec = parseInt((camAcadSemFilter || "").replace(/\D/g, "") || "0", 10);
+                            const yrForSec = semNumForSec > 0 ? Math.ceil(semNumForSec / 2) : 0;
+                            const secOpts = getAvailableSectionsForCourse(selCourse, collegeStudents, yrForSec);
+                            if (!selCourse || secOpts.length === 0) return null;
+                            return (
+                              <CheckmarkSelect
+                                label="Section"
+                                value={camAcadSecFilter}
+                                onChange={val => { setCamAcadSecFilter(val); setCamAcadPage(1); }}
+                                options={[
+                                  { value: "all", label: "All Sections" },
+                                  ...secOpts.map(s => ({ value: s, label: `Section ${s}` }))
+                                ]}
+                              />
+                            );
+                          })()}
 
                           {/* Semester Filter */}
                           <CheckmarkSelect
@@ -21781,11 +21916,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                             </div>
                           </div>
 
-                          {(camAcadDeptFilter !== "all" || camAcadCohortFilter !== "all" || camAcadSemFilter !== "all" || camAcadMentorFilter !== "all" || camAcadSubjectFilter !== "all" || camAcadUnitFilter !== "all" || camAcadStartDate || camAcadEndDate || camAcadSearch) && (
+                          {(camAcadDeptFilter !== "all" || camAcadSecFilter !== "all" || camAcadCohortFilter !== "all" || camAcadSemFilter !== "all" || camAcadMentorFilter !== "all" || camAcadSubjectFilter !== "all" || camAcadUnitFilter !== "all" || camAcadStartDate || camAcadEndDate || camAcadSearch) && (
                             <button
                               type="button"
                               onClick={() => {
                                 setCamAcadDeptFilter("all");
+                                setCamAcadSecFilter("all");
                                 setCamAcadCohortFilter("all");
                                 setCamAcadSemFilter("all");
                                 setCamAcadMentorFilter("all");
@@ -21964,13 +22100,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             const trackerSourceCourses = collegeCourses.length > 0
               ? collegeCourses
               : departmentsList.filter(d => matchesCollege(d.college_id));
-            const trackerCourses = expandCoursesWithSections(trackerSourceCourses, collegeStudents);
+            const trackerCourseNames = trackerSourceCourses.map(c => c.name.trim()).filter(Boolean);
 
-            const activeDept = (camTrackerDept && trackerCourses.includes(camTrackerDept))
+            const activeBaseDept = (camTrackerDept && trackerCourseNames.includes(camTrackerDept))
               ? camTrackerDept
-              : trackerCourses[0] || "";
+              : trackerCourseNames[0] || "";
 
-            const { courseName: activeBaseDept, section: activeSection } = parseCourseSectionLabel(activeDept, collegeCourses);
             const selectedCourseObj = collegeCourses.find(c => c.name.trim().toLowerCase() === activeBaseDept.trim().toLowerCase());
 
             // Helper to match course names without separate parsing
@@ -22022,6 +22157,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               ? camTrackerSemester
               : defaultActiveSem;
 
+            // Section: derive available sections for selected course + semester
+            const trackerActiveSemNum = parseInt((activeSemester || "").replace(/\D/g, "") || "0", 10);
+            const trackerActiveYear = trackerActiveSemNum > 0 ? Math.ceil(trackerActiveSemNum / 2) : 0;
+            const trackerAvailableSections = getAvailableSectionsForCourse(selectedCourseObj, collegeStudents, trackerActiveYear || activeBaseDept);
+            const activeSection = trackerAvailableSections.includes(camTrackerSec) ? camTrackerSec : (trackerAvailableSections[0] || "");
+
             // Step 3: Subjects from DB filtered by dept + semester & ONLY Skill Subjects (with graceful fallback)
             const allDeptSemSubjects = subjectsList.filter(
               s => matchesCollege(s.college_id) &&
@@ -22036,7 +22177,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             const activeSubject = camTrackerSubject !== "" ? camTrackerSubject : "ALL";
             const isAllSubjects = activeSubject === "ALL";
-            const activeClassGroup = `${activeDept} - ${activeSemester}`;
+            const activeClassGroup = `${activeBaseDept}${activeSection ? ` - ${activeSection}` : ""} - ${activeSemester}`;
 
             const activeWeek: number | null = typeof camTrackerWeek === "number" ? camTrackerWeek : null;
 
@@ -22128,7 +22269,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     "Student Name": student.name,
                     "Register No": student.register_number || "—",
                     "Email": student.email || "—",
-                    "Department": activeDept,
+                    "Department": activeSection ? `${activeBaseDept} - ${activeSection}` : activeBaseDept,
                     "Semester": activeSemester,
                     "Subject": isAllSubjects ? (entry?.subject || "All Subjects") : activeSubject,
                     "Week Number": entry ? `Week ${entry.week_number}` : "—",
@@ -22146,7 +22287,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 XLSX.utils.book_append_sheet(workbook, worksheet, "Skill Tracker Audit");
 
                 const periodSuffix = camTrackerFilterMode === "week" ? `Wk${activeWeek ?? "none"}` : `${camTrackerFromDate}_${camTrackerToDate}`;
-                const fileName = `Skill_Development_Tracker_${activeDept.replace(/[^a-zA-Z0-9]/g, "_")}_${activeSemester.replace(/[^a-zA-Z0-9]/g, "_")}_${periodSuffix}.xlsx`;
+                const fileName = `Skill_Development_Tracker_${activeBaseDept.replace(/[^a-zA-Z0-9]/g, "_")}${activeSection ? `_${activeSection}` : ""}_${activeSemester.replace(/[^a-zA-Z0-9]/g, "_")}_${periodSuffix}.xlsx`;
                 XLSX.writeFile(workbook, fileName);
                 toast(`Export Complete: Saved ${fileName}`, "success");
               } catch (err) {
@@ -22194,7 +22335,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   `"${(student.name || "").replace(/"/g, '""')}"`,
                   `"${(student.register_number || "—").replace(/"/g, '""')}"`,
                   `"${(student.email || "—").replace(/"/g, '""')}"`,
-                  `"${(activeDept || "").replace(/"/g, '""')}"`,
+                  `"${(activeSection ? `${activeBaseDept} - ${activeSection}` : activeBaseDept || "").replace(/"/g, '""')}"`,
                   `"${(activeSemester || "").replace(/"/g, '""')}"`,
                   `"${(isAllSubjects ? (entry?.subject || "All Subjects") : activeSubject).replace(/"/g, '""')}"`,
                   `"${entry ? `Week ${entry.week_number}` : "—"}"`,
@@ -22213,7 +22354,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               const link = document.createElement("a");
               link.setAttribute("href", url);
               const periodSuffix = camTrackerFilterMode === "week" ? `Wk${activeWeek ?? "none"}` : `${camTrackerFromDate}_${camTrackerToDate}`;
-              const fileName = `Skill_Tracker_${activeDept.replace(/[^a-zA-Z0-9]/g, "_")}_${activeSemester.replace(/[^a-zA-Z0-9]/g, "_")}_${periodSuffix}.csv`;
+              const fileName = `Skill_Tracker_${activeBaseDept.replace(/[^a-zA-Z0-9]/g, "_")}${activeSection ? `_${activeSection}` : ""}_${activeSemester.replace(/[^a-zA-Z0-9]/g, "_")}_${periodSuffix}.csv`;
               link.setAttribute("download", fileName);
               document.body.appendChild(link);
               link.click();
@@ -22294,20 +22435,21 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   </div>
                   {/* Department */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
+                    <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Course</label>
                     <select
-                      aria-label="Department"
-                      value={activeDept}
+                      aria-label="Course"
+                      value={activeBaseDept}
                       onChange={(e) => {
                         setCamTrackerDept(e.target.value);
                         setCamTrackerSemester("");
                         setCamTrackerSubject("ALL");
                         setCamTrackerWeek("");
+                        setCamTrackerSec("");
                       }}
                       className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-white cursor-pointer"
                     >
-                      {trackerCourses.map(d => <option key={d} value={d}>{d}</option>)}
-                      {trackerCourses.length === 0 && <option value="">No courses</option>}
+                      {trackerCourseNames.map(d => <option key={d} value={d}>{d}</option>)}
+                      {trackerCourseNames.length === 0 && <option value="">No courses</option>}
                     </select>
                   </div>
                   {/* 2. Semester */}
@@ -22320,12 +22462,29 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         setCamTrackerSemester(e.target.value);
                         setCamTrackerSubject("ALL");
                         setCamTrackerWeek("");
+                        setCamTrackerSec("");
                       }}
                       className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-white cursor-pointer"
                     >
                       {finalSemesters.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </div>
+                  {/* Section — hidden when no sections for this course+semester */}
+                  {trackerAvailableSections.length > 0 && (
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Section</label>
+                      <select
+                        aria-label="Section"
+                        value={activeSection}
+                        onChange={(e) => setCamTrackerSec(e.target.value)}
+                        className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-white cursor-pointer"
+                      >
+                        {trackerAvailableSections.map(sec => (
+                          <option key={sec} value={sec}>Section {sec}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   {/* 3. Subject */}
                   <div className="space-y-1.5">
                     <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Skill Subject</label>
@@ -22442,7 +22601,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           </div>
                           <div className="mt-2">
                             <div className="text-2xl font-black text-slate-800">{totalCount}</div>
-                            <div className="text-[10px] text-amber-500 font-bold mt-0.5">{activeDept} • {activeSemester}</div>
+                            <div className="text-[10px] text-amber-500 font-bold mt-0.5">{activeBaseDept}{activeSection ? ` • Sec ${activeSection}` : ""} • {activeSemester}</div>
                           </div>
                         </div>
 
@@ -22574,7 +22733,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       matchesTrackerPeriod(t) &&
                       (isAllSubjects || isSubjectNameMatch(t.subject, activeSubject) || t.subject.toLowerCase().trim() === activeSubject.toLowerCase().trim()) &&
                       (isCohortMatching(t.class_group, activeClassGroup, coursesList, subjectsList) ||
-                        t.class_group.toLowerCase().includes(activeDept.toLowerCase().trim()))
+                        t.class_group.toLowerCase().includes(activeBaseDept.toLowerCase().trim()))
                     );
                   }).sort((a, b) => a.week_number - b.week_number);
 
@@ -22586,7 +22745,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           {isAllSubjects ? "All Subjects" : activeSubject} — Tasks ({activePeriodLabel})
                         </h3>
                         <span className="ml-auto flex gap-2 text-[9px] font-bold">
-                          <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700">{activeDept}</span>
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700">{activeBaseDept}{activeSection ? ` - ${activeSection}` : ""}</span>
                           <span className="px-2 py-0.5 rounded-full bg-purple-50 border border-purple-100 text-purple-700">{activeSemester}</span>
                         </span>
                       </div>
@@ -22622,7 +22781,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 })()}
 
                 {/* ── Student Performance Analytics ── */}
-                {activeDept && activeSemester && activeSubject && (() => {
+                {activeBaseDept && activeSemester && activeSubject && (() => {
                   // Students in this class group
                   const classStudentsForChart = students.filter(matchesCohortStudent);
                   const studentCount = classStudentsForChart.length;
@@ -22855,7 +23014,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     Submissions &amp; Evaluations Audit <span className="ml-2 text-[9px] font-bold normal-case tracking-normal text-slate-400">{activePeriodLabel}</span>
                   </h3>
                   {(() => {
-                    if (!activeDept || !activeSemester || !activeSubject || (camTrackerFilterMode === "week" && activeWeek === null)) {
+                    if (!activeBaseDept || !activeSemester || !activeSubject || (camTrackerFilterMode === "week" && activeWeek === null)) {
                       return (
                         <div className="text-center py-8">
                           <p className="text-xs text-slate-500 italic">
@@ -22874,7 +23033,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       return (
                         <div className="text-center py-8">
                           <p className="text-xs text-slate-500 italic">
-                            No students found for {activeDept} · {activeSemester}.
+                            No students found for {activeBaseDept}{activeSection ? ` (Sec ${activeSection})` : ""} · {activeSemester}.
                           </p>
                         </div>
                       );
@@ -23079,7 +23238,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Course:</span>
                     <select aria-label="Course filter"
                       value={studentDirDeptFilter}
-                      onChange={(e) => setStudentDirDeptFilter(e.target.value)}
+                      onChange={(e) => {
+                        setStudentDirDeptFilter(e.target.value);
+                        setStudentDirSecFilter("all");
+                      }}
                       className="text-xs font-bold bg-transparent cursor-pointer outline-none text-slate-800"
                     >
                       <option value="all">All Courses</option>
@@ -23097,7 +23259,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Semester:</span>
                     <select aria-label="Semester filter"
                       value={studentSemFilter}
-                      onChange={(e) => setStudentSemFilter(e.target.value)}
+                      onChange={(e) => {
+                        setStudentSemFilter(e.target.value);
+                        setStudentDirSecFilter("all");
+                      }}
                       className="text-xs font-bold bg-transparent cursor-pointer outline-none text-slate-800"
                     >
                       <option value="all">All Semesters</option>
@@ -23106,6 +23271,33 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       ))}
                     </select>
                   </div>
+
+                  {/* Section Filter — only shown when selected course+semester has sections */}
+                  {(() => {
+                    if (studentDirDeptFilter === "all") return null;
+                    const selCourse = collegeCourses.find(c => c.name === studentDirDeptFilter);
+                    const secOpts = getAvailableSectionsForCourse(
+                      selCourse || { name: studentDirDeptFilter },
+                      collegeStudents,
+                      studentSemFilter !== "all" ? studentSemFilter : undefined
+                    );
+                    if (secOpts.length === 0) return null;
+                    return (
+                      <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+                        <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Section:</span>
+                        <select aria-label="Section filter"
+                          value={studentDirSecFilter}
+                          onChange={(e) => setStudentDirSecFilter(e.target.value)}
+                          className="text-xs font-bold bg-transparent cursor-pointer outline-none text-slate-800"
+                        >
+                          <option value="all">All Sections</option>
+                          {secOpts.map(sec => (
+                            <option key={sec} value={sec}>Section {sec}</option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  })()}
 
                   {/* Shift Filter */}
                   {isCampusShiftBased && (
@@ -23125,12 +23317,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   )}
 
                   {/* Clear / Reset Filters button */}
-                  {(studentDirDeptFilter !== "all" || studentSemFilter !== "all" || studentShiftFilter !== "all" || studentDirSearch) && (
+                  {(studentDirDeptFilter !== "all" || studentSemFilter !== "all" || studentDirSecFilter !== "all" || studentShiftFilter !== "all" || studentDirSearch) && (
                     <button
                       type="button"
                       onClick={() => {
                         setStudentDirDeptFilter("all");
                         setStudentSemFilter("all");
+                        setStudentDirSecFilter("all");
                         setStudentShiftFilter("all");
                         setStudentDirSearch("");
                       }}
@@ -23232,7 +23425,10 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       (studentShiftFilter.toLowerCase() === "general" && (stShift === "general" || !s.classGroup?.match(/Shift\s*\d+/i))) ||
                       (s.classGroup && s.classGroup.toLowerCase().includes(studentShiftFilter.toLowerCase()));
 
-                    return matchSearch && matchDept && matchSem && matchShift;
+                    const stSec = (parseCohort(s.classGroup).section || (s as any).section || "").toUpperCase();
+                    const matchSec = studentDirSecFilter === "all" || stSec === studentDirSecFilter;
+
+                    return matchSearch && matchDept && matchSem && matchSec && matchShift;
                   });
 
                   const allFilteredIds = filtered.map(s => s.id);

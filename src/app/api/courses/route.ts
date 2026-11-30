@@ -20,79 +20,6 @@ function getSlug(text: string, collegeId?: string): string {
   return collegeId ? `dept_${collegeId.replace(/[^a-z0-9]/gi, "_")}_${clean}` : `dept_${clean}`;
 }
 
-async function syncSectionCourses(db: any, baseCourse: {
-  id: string;
-  name: string;
-  college_id: string | null;
-  code: string;
-  description: string;
-  established_year?: string;
-  status?: string;
-  years: number;
-  start_date?: string;
-  end_date?: string;
-  start_year?: string;
-  end_year?: string;
-  default_room?: string | null;
-  default_shift?: string | null;
-  shift_based?: number;
-  sections?: string | null;
-  incharge_mentor_id?: string | null;
-  incharge_mentor_name?: string | null;
-}) {
-  if (!baseCourse.sections || / - [A-Z0-9]+$/i.test(baseCourse.name.trim())) return;
-  const secs = String(baseCourse.sections)
-    .split(/[,;/]+/)
-    .map(s => s.trim().toUpperCase())
-    .filter(Boolean);
-  if (secs.length === 0) return;
-
-  for (const sec of secs) {
-    const secName = `${baseCourse.name.trim()} - ${sec}`;
-    const secCode = baseCourse.code ? `${baseCourse.code.trim()}-${sec}` : secName;
-    const secId = `${baseCourse.id}_${sec.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
-    const existing = await db.get(
-      "SELECT id FROM courses WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) AND (college_id = ? OR college_id IS NULL)",
-      secName,
-      baseCourse.college_id
-    );
-    if (!existing) {
-      await db.run(
-        "INSERT INTO courses (id, name, college_id, code, description, hod_name, established_year, status, years, start_date, end_date, start_year, end_year, default_room, default_shift, shift_based, sections, incharge_mentor_id, incharge_mentor_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        secId,
-        secName,
-        baseCourse.college_id,
-        secCode,
-        baseCourse.description || "",
-        "",
-        baseCourse.established_year || "",
-        baseCourse.status || "Active",
-        baseCourse.years || 4,
-        baseCourse.start_date || "",
-        baseCourse.end_date || "",
-        baseCourse.start_year || "",
-        baseCourse.end_year || "",
-        baseCourse.default_room || null,
-        baseCourse.default_shift || null,
-        baseCourse.shift_based || 0,
-        sec,
-        baseCourse.incharge_mentor_id || null,
-        baseCourse.incharge_mentor_name || null
-      ).catch(() => {});
-      await db.run(
-        "INSERT INTO departments (id, name, college_id, code, description, incharge_mentor_id, incharge_mentor_name) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        secId,
-        secName,
-        baseCourse.college_id,
-        secCode,
-        baseCourse.description || "",
-        baseCourse.incharge_mentor_id || null,
-        baseCourse.incharge_mentor_name || null
-      ).catch(() => {});
-    }
-  }
-}
-
 export async function GET(request: Request) {
   try {
     const { errorResponse } = await requireCourseConfigAccess(request);
@@ -417,27 +344,6 @@ export async function POST(request: Request) {
         );
       }
     } catch (_) {}
-
-    await syncSectionCourses(db, {
-      id,
-      name: cleanName,
-      college_id: targetCollegeId,
-      code: code || "",
-      description: description || "",
-      established_year: established_year || "",
-      status: status || "Active",
-      years: years !== undefined ? Number(years) : 4,
-      start_date: start_date || "",
-      end_date: end_date || "",
-      start_year: start_year || "",
-      end_year: end_year || "",
-      default_room: default_room || null,
-      default_shift: default_shift || null,
-      shift_based: shift_based === undefined ? 0 : Number(shift_based),
-      sections: sections || null,
-      incharge_mentor_id: resolvedInchargeId || null,
-      incharge_mentor_name: resolvedInchargeName || null
-    });
 
     return NextResponse.json({
       success: true,

@@ -7,6 +7,7 @@ import { announceDataChanged } from "@/lib/dataSync";
 import { getLocalDateStr } from "@/lib/localDate";
 import { qk } from "@/lib/queryKeys";
 import { getSemestersForCourse } from "@/lib/semesters";
+import { getAvailableSectionsForCourse, parseCohort } from "@/lib/utils";
 import { generateId } from "@/lib/id";
 import {
   Award,
@@ -115,7 +116,7 @@ export const ExamScheduleManager: React.FC<{
   /** When rendered within an existing tab container with its own PageHeader (e.g. ExaminationsTab) */
   embedded?: boolean;
 }> = ({ overrideCollegeId, actorName, embedded = false }) => {
-  const { currentCAM, departmentsList, coursesList, subjectsList, colleges, slots } = useApp();
+  const { currentCAM, departmentsList, coursesList, subjectsList, colleges, slots, students } = useApp();
   const { toast, confirm: showConfirm } = useToast();
   const queryClient = useQueryClient();
   const collegeId = overrideCollegeId || currentCAM?.college_id || colleges[0]?.id || "";
@@ -132,6 +133,7 @@ export const ExamScheduleManager: React.FC<{
   const [activeMainTab, setActiveMainTab] = useState<"schedules" | "marks_registry">("schedules");
   const [marksExamTypeFilter, setMarksExamTypeFilter] = useState<string>("all");
   const [marksDeptFilter, setMarksDeptFilter] = useState<string>("all");
+  const [marksSecFilter, setMarksSecFilter] = useState<string>("all");
   const [marksStatusFilter, setMarksStatusFilter] = useState<"all" | "passed" | "arrears" | "absent">("all");
   const [marksSearchQuery, setMarksSearchQuery] = useState<string>("");
 
@@ -897,6 +899,10 @@ export const ExamScheduleManager: React.FC<{
         const d = (m.exam_department || m.student_department || "").toLowerCase();
         if (!d.includes(marksDeptFilter.toLowerCase())) return false;
       }
+      if (marksSecFilter !== "all") {
+        const sec = (parseCohort(m.classGroup || "").section || m.section || "").toUpperCase();
+        if (sec !== marksSecFilter) return false;
+      }
       const isAbs = Boolean(m.is_absent);
       const mNum = m.marks_obtained !== null && m.marks_obtained !== undefined ? parseFloat(m.marks_obtained) : null;
       const maxM = parseFloat(m.max_marks || 50);
@@ -917,7 +923,7 @@ export const ExamScheduleManager: React.FC<{
       }
       return true;
     });
-  }, [campusMarksList, marksExamTypeFilter, marksDeptFilter, marksStatusFilter, marksSearchQuery]);
+  }, [campusMarksList, marksExamTypeFilter, marksDeptFilter, marksSecFilter, marksStatusFilter, marksSearchQuery]);
 
   const [marksPage, setMarksPage] = useState<number>(1);
   const [marksPageSize, setMarksPageSize] = useState<number>(25);
@@ -1697,7 +1703,10 @@ export const ExamScheduleManager: React.FC<{
                 <select
                   aria-label="Department"
                   value={marksDeptFilter}
-                  onChange={(e) => setMarksDeptFilter(e.target.value)}
+                  onChange={(e) => {
+                    setMarksDeptFilter(e.target.value);
+                    setMarksSecFilter("all");
+                  }}
                   className="h-10 pl-14 pr-8 bg-sunken hover:bg-white/80 border border-slate-200 inset-shadow-well rounded-xl text-xs font-bold text-slate-700 outline-none cursor-pointer appearance-none transition-all focus:bg-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
                 >
                   <option value="all">All Departments</option>
@@ -1707,6 +1716,32 @@ export const ExamScheduleManager: React.FC<{
                 </select>
                 <ChevronDown className="absolute right-2.5 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
               </div>
+
+              {/* Section Filter — only shown when selected department has sections */}
+              {(() => {
+                if (marksDeptFilter === "all") return null;
+                const selCourse = (coursesList || []).find(c => c.name === marksDeptFilter && (!collegeId || !c.college_id || c.college_id === collegeId));
+                const collegeStus = (students || []).filter(s => !collegeId || !s.college_id || s.college_id === collegeId);
+                const secOpts = getAvailableSectionsForCourse(selCourse || { name: marksDeptFilter }, collegeStus);
+                if (secOpts.length === 0) return null;
+                return (
+                  <div className="relative inline-flex items-center">
+                    <span className="absolute left-3 text-slate-400 text-[10px] font-bold uppercase pointer-events-none">Sec:</span>
+                    <select
+                      aria-label="Section"
+                      value={marksSecFilter}
+                      onChange={(e) => setMarksSecFilter(e.target.value)}
+                      className="h-10 pl-11 pr-8 bg-sunken hover:bg-white/80 border border-slate-200 inset-shadow-well rounded-xl text-xs font-bold text-slate-700 outline-none cursor-pointer appearance-none transition-all focus:bg-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80"
+                    >
+                      <option value="all">All Sections</option>
+                      {secOpts.map((sec) => (
+                        <option key={sec} value={sec}>Section {sec}</option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-2.5 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+                  </div>
+                );
+              })()}
 
               {/* Status Tabs */}
               <div className="flex items-center p-1 bg-slate-100/90 rounded-xl border border-slate-200/50">
@@ -1726,12 +1761,13 @@ export const ExamScheduleManager: React.FC<{
                 ))}
               </div>
 
-              {(marksExamTypeFilter !== "all" || marksDeptFilter !== "all" || marksStatusFilter !== "all" || marksSearchQuery) && (
+              {(marksExamTypeFilter !== "all" || marksDeptFilter !== "all" || marksSecFilter !== "all" || marksStatusFilter !== "all" || marksSearchQuery) && (
                 <button
                   type="button"
                   onClick={() => {
                     setMarksExamTypeFilter("all");
                     setMarksDeptFilter("all");
+                    setMarksSecFilter("all");
                     setMarksStatusFilter("all");
                     setMarksSearchQuery("");
                   }}
