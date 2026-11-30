@@ -712,7 +712,7 @@ export const UsersTab: React.FC = () => {
                             <DropdownMenuItem
                               onClick={() => setDeviceManagementUser(user)}
                             >
-                              <Shield className="h-3.5 w-3.5 text-indigo-600" />
+                              <Shield className="h-3.5 w-3.5 text-amber-700" />
                               <span>Device Security</span>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />

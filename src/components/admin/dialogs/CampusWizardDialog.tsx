@@ -841,10 +841,10 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                 setCampusSuccessCreatedId(null);
                 router.push(`/admin/cams?campus=${campusSuccessCreatedId}`);
               }}
-              className="flex flex-col items-center gap-1.5 p-4 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-xl transition-all cursor-pointer group"
+              className="flex flex-col items-center gap-1.5 p-4 bg-amber-50 hover:bg-amber-50 border border-amber-200 rounded-xl transition-all cursor-pointer group"
             >
-              <Users className="h-5 w-5 text-violet-600 group-hover:scale-110 transition-transform" />
-              <span className="text-xs font-extrabold text-violet-700">Add Campus Manager</span>
+              <Users className="h-5 w-5 text-amber-700 group-hover:scale-110 transition-transform" />
+              <span className="text-xs font-extrabold text-amber-800">Add Campus Manager</span>
             </button>
             <button
               type="button"
@@ -1200,7 +1200,7 @@ export const CampusWizardDialog: React.FC<CampusWizardDialogProps> = ({
                             <span className="px-1.5 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[8px] font-extrabold uppercase shrink-0">
                               Room: {c.default_room || c.room || "Unassigned"}
                             </span>
-                            <span className="px-1.5 rounded bg-purple-50 border border-purple-200 text-purple-700 text-[8px] font-extrabold uppercase shrink-0">
+                            <span className="px-1.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[8px] font-extrabold uppercase shrink-0">
                               {c.default_shift === "shift_1" ? "Shift 1" : c.default_shift === "shift_2" ? "Shift 2" : "General Shift"}
                             </span>
                             {/* Small edit button after shift */}

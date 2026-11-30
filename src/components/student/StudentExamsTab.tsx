@@ -315,13 +315,13 @@ export default function StudentExamsTab({
                 {arrearsCount > 0 ? "Needs re-assessment" : "All tests passed"}
               </span>
             </div>
-            <div className="p-3.5 bg-purple-50/50 border border-purple-100 rounded-xl">
+            <div className="p-3.5 bg-amber-50/50 border border-amber-200 rounded-xl">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">Cumulative Score</span>
-                <Percent className="h-4 w-4 text-purple-500" />
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Cumulative Score</span>
+                <Percent className="h-4 w-4 text-amber-700" />
               </div>
-              <span className="text-xl font-black text-purple-950 mt-1 block">{overallPct}%</span>
-              <span className="text-[11px] text-purple-700 font-medium">
+              <span className="text-xl font-black text-zinc-900 mt-1 block">{overallPct}%</span>
+              <span className="text-[11px] text-amber-800 font-medium">
                 {totalMarks.toFixed(0)} / {totalMaxMarks.toFixed(0)} Total Marks
               </span>
             </div>

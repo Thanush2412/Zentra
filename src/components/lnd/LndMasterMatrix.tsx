@@ -112,7 +112,7 @@ export default function LndMasterMatrix({
               <span>{d.day.slice(0, 3)}</span>
               {info.dayOrder && (
                 <span className={`text-[9.5px] px-1 py-0.2 rounded font-black ${
-                  isSelected ? "bg-indigo-700 text-white" : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300"
+                  isSelected ? "bg-zinc-900 text-white" : "bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300"
                 }`}>
                   {info.dayOrder}
                 </span>
@@ -198,7 +198,7 @@ export default function LndMasterMatrix({
                         if (status.status === "training") {
                           return (
                             <td key={slot} className={cell}>
-                              <span className="block py-1 rounded-md bg-purple-50/60 dark:bg-purple-950/20 text-[9px] font-bold text-purple-900 dark:text-purple-200">
+                              <span className="block py-1 rounded-md bg-amber-50/60 dark:bg-zinc-900/20 text-[9px] font-bold text-zinc-900 dark:text-amber-400">
                                 Training
                               </span>
                             </td>

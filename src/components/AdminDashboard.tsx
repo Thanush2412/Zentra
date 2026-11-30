@@ -398,7 +398,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             { id: "report_insight", label: "Campus Insight", subtitle: "Attendance shortage & monthly report", icon: BarChart3, bg: "bg-amber-50 text-amber-500", category: "reports" },
             { id: "report_skills", label: "Skill Development", subtitle: "Monthly coding skill report", icon: FileSpreadsheet, bg: "bg-emerald-50 text-emerald-600", category: "reports" },
             { id: "report_mentor_nps", label: "Mentor NPS", subtitle: "Student feedback per mentor", icon: ThumbsUp, bg: "bg-amber-50 text-amber-600", category: "reports" },
-            { id: "report_student_nps", label: "Student NPS", subtitle: "Monthly class feedback & coverage", icon: Smile, bg: "bg-violet-50 text-violet-600", category: "reports" },
+            { id: "report_student_nps", label: "Student NPS", subtitle: "Monthly class feedback & coverage", icon: Smile, bg: "bg-amber-50 text-amber-700", category: "reports" },
             { id: "report_client_nps", label: "Client NPS", subtitle: "Campus manager satisfaction", icon: Handshake, bg: "bg-teal-50 text-teal-600", category: "reports" },
 
             // Staff & Roles
@@ -408,18 +408,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             { id: "hierarchy", label: "Reporting Hierarchy", subtitle: "Organizational structure", icon: Network, bg: "bg-amber-50 text-amber-500", category: "roles" },
 
             // Ops & Finance
-            { id: "interviews", label: "Mock Interviews", subtitle: "Interview drives & evaluation", icon: Award, bg: "bg-violet-50 text-violet-600", category: "ops" },
+            { id: "interviews", label: "Mock Interviews", subtitle: "Interview drives & evaluation", icon: Award, bg: "bg-amber-50 text-amber-700", category: "ops" },
             { id: "fees", label: "Fee Collections", subtitle: "Student fees & transaction receipts", icon: Receipt, bg: "bg-cyan-50 text-cyan-600", category: "ops" },
-            { id: "oversight", label: "Approvals & Oversight", subtitle: "Consolidated requests", icon: Eye, bg: "bg-purple-50 text-purple-600", category: "ops" },
+            { id: "oversight", label: "Approvals & Oversight", subtitle: "Consolidated requests", icon: Eye, bg: "bg-amber-50 text-amber-700", category: "ops" },
             { id: "monitoring", label: "Student Attendance", subtitle: "Live attendance records", icon: Clock, bg: "bg-blue-50 text-blue-600", category: "ops" },
 
             // System & Admin
-            { id: "users", label: "User Credentials", subtitle: "Passwords & role access", icon: ShieldCheck, bg: "bg-violet-50 text-violet-600", category: "system" },
+            { id: "users", label: "User Credentials", subtitle: "Passwords & role access", icon: ShieldCheck, bg: "bg-amber-50 text-amber-700", category: "system" },
             { id: "announcements", label: "Campus Broadcasts", subtitle: "Announcements & notifications", icon: Megaphone, bg: "bg-pink-50 text-pink-600", category: "system" },
             { id: "sessions", label: "Login Sessions", subtitle: "Active device logs", icon: History, bg: "bg-slate-100 text-slate-700", category: "system" },
             { id: "feedback", label: "User Feedback", subtitle: "Bug reports & support", icon: MessageSquare, bg: "bg-yellow-50 text-yellow-700", category: "system" },
             { id: "logs", label: "Audit Logs", subtitle: "Security events & history", icon: History, bg: "bg-slate-100 text-slate-700", category: "system" },
-            { id: "settings", label: "Global Settings", subtitle: "System & mailing controls", icon: Sliders, bg: "bg-fuchsia-50 text-fuchsia-600", category: "system" }
+            { id: "settings", label: "Global Settings", subtitle: "System & mailing controls", icon: Sliders, bg: "bg-amber-50 text-amber-700", category: "system" }
           ];
 
           const CATEGORIES = [

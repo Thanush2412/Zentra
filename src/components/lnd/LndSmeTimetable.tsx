@@ -180,11 +180,11 @@ export default function LndSmeTimetable({
                   if (statusObj.status === "training") {
                     return (
                       <td key={date.dateStr} className="p-2 border-r border-slate-100 dark:border-slate-800 align-middle">
-                        <div className="p-2 rounded-lg bg-purple-50/60 dark:bg-purple-950/20 border border-purple-200/60 dark:border-purple-800/40 text-center">
-                          <span className="text-[10px] font-bold text-purple-900 dark:text-purple-200 block">
+                        <div className="p-2 rounded-lg bg-amber-50/60 dark:bg-zinc-900/20 border border-amber-200/60 dark:border-zinc-800/40 text-center">
+                          <span className="text-[10px] font-bold text-zinc-900 dark:text-amber-400 block">
                             Training Window
                           </span>
-                          <span className="text-[7.5px] font-medium text-purple-600/80 dark:text-purple-300/70 block mt-0.5 uppercase tracking-wide">
+                          <span className="text-[7.5px] font-medium text-amber-700/80 dark:text-amber-400/70 block mt-0.5 uppercase tracking-wide">
                             Workshop Time
                           </span>
                         </div>

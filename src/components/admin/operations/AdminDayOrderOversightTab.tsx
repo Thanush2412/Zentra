@@ -247,7 +247,7 @@ export const AdminDayOrderOversightTab: React.FC<AdminDayOrderOversightTabProps>
 
                   <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase shrink-0 ${
                     cp.workingDaysCount === 6
-                      ? "bg-purple-50 text-purple-700 border border-purple-200"
+                      ? "bg-amber-50 text-amber-800 border border-amber-200"
                       : "bg-blue-50 text-blue-700 border border-blue-200"
                   }`}>
                     {cp.workingDaysCount}-Day Week

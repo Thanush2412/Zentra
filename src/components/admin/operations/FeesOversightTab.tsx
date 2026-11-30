@@ -296,12 +296,12 @@ export const FeesOversightTab: React.FC = () => {
 
         <div className="p-5 bg-white rounded-2xl border border-slate-100 shadow-card">
           <div className="flex items-center gap-2 text-slate-500 font-semibold mb-1">
-            <div className="p-1.5 rounded-lg bg-purple-50 text-purple-600">
+            <div className="p-1.5 rounded-lg bg-amber-50 text-amber-700">
               <Receipt className="h-4 w-4" />
             </div>
             <span className="text-xs">Payment Receipts</span>
           </div>
-          <div className="text-2xl font-black text-purple-600 mt-2">{payments.length}</div>
+          <div className="text-2xl font-black text-amber-700 mt-2">{payments.length}</div>
           <div className="text-xs text-slate-400 mt-1 font-medium">Processed transactions</div>
         </div>
       </div>

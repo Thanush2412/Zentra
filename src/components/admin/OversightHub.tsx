@@ -943,7 +943,7 @@ export function OversightHub() {
               title="Interview Pipeline"
               subtitle={`${interviewData.total} interviews`}
               icon={Award}
-              accent="bg-violet-50 text-violet-600"
+              accent="bg-amber-50 text-amber-700"
             >
               {interviewData.byStatus.length === 0 ? (
                 <p className="text-xs text-gray-400 font-semibold text-center py-8">No interviews in the pipeline.</p>

@@ -513,9 +513,9 @@ export default function LndLiveDemoTable({
             <span className="text-[9.5px] font-bold uppercase text-rose-800 dark:text-rose-300 block">Incomplete</span>
             <span className="text-base font-black text-rose-900 dark:text-rose-200 mt-0.5 block">{metrics.incomplete}</span>
           </div>
-          <div className="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-800/40">
-            <span className="text-[9.5px] font-bold uppercase text-indigo-800 dark:text-indigo-300 block">Upcoming</span>
-            <span className="text-base font-black text-indigo-900 dark:text-indigo-200 mt-0.5 block">{metrics.upcoming}</span>
+          <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-zinc-900/20 border border-amber-200 dark:border-zinc-800/40">
+            <span className="text-[9.5px] font-bold uppercase text-amber-800 dark:text-amber-400 block">Upcoming</span>
+            <span className="text-base font-black text-zinc-900 dark:text-amber-400 mt-0.5 block">{metrics.upcoming}</span>
           </div>
         </div>
       </div>
@@ -631,7 +631,7 @@ export default function LndLiveDemoTable({
                     {/* 2. SME Evaluator */}
                     <TableCell className="py-3 px-4">
                       <div className="flex items-center gap-2">
-                        <div className="h-7 w-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-[10px] font-black shrink-0">
+                        <div className="h-7 w-7 rounded-lg bg-amber-50 dark:bg-zinc-900/30 text-amber-700 dark:text-amber-400 flex items-center justify-center text-[10px] font-black shrink-0">
                           SME
                         </div>
                         <div>
@@ -685,7 +685,7 @@ export default function LndLiveDemoTable({
                           </span>
                         )}
                         {status === "upcoming" && (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-indigo-100 text-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-amber-50 text-zinc-900 dark:bg-zinc-900/40 dark:text-amber-400 border border-amber-200 dark:border-zinc-800">
                             Upcoming
                           </span>
                         )}

@@ -141,7 +141,7 @@ function getSubmissionType(url?: string | null): { label: string; icon: any; col
   return {
     label: isUploaded ? "Attached Document" : "Material Link",
     icon: isUploaded ? FileText : ExternalLink,
-    colorClass: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 dark:bg-indigo-950/40 dark:text-amber-300 dark:border-indigo-800",
+    colorClass: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 dark:bg-zinc-900/40 dark:text-amber-300 dark:border-zinc-800",
     isUploaded
   };
 }
@@ -648,7 +648,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
     <span
       className={`px-2 py-0.5 rounded-lg text-[10px] font-black border ${
         type === "Skill"
-          ? "bg-purple-50 text-purple-700 border-purple-200"
+          ? "bg-amber-50 text-amber-800 border-amber-200"
           : "bg-slate-100 text-slate-600 border-slate-200"
       }`}
     >
@@ -664,7 +664,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
           <div className="flex items-center gap-3">
             <div className={`h-11 w-11 rounded-xl flex items-center justify-center shrink-0 border ${
               role === "sme"
-                ? "bg-purple-50 border-purple-100 text-purple-600"
+                ? "bg-amber-50 border-amber-200 text-amber-700"
                 : "bg-amber-50 border-amber-200 text-amber-500"
             }`}>
               <GraduationCap className="h-6 w-6" />
@@ -898,7 +898,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                               <div className="font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 flex-wrap">
                                 <span>{row.mentor_name || row.mentor_id}</span>
                                 {(mentorSubjectCount.get(row.mentor_id) || 1) > 1 && idx === 0 && (
-                                  <span className="px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200" title={`Teaches ${mentorSubjectCount.get(row.mentor_id)} subjects`}>
+                                  <span className="px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-200" title={`Teaches ${mentorSubjectCount.get(row.mentor_id)} subjects`}>
                                     {mentorSubjectCount.get(row.mentor_id)} Courses
                                   </span>
                                 )}
@@ -1093,14 +1093,14 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                                   setVerdictStatus(w.verdict === "cleared" ? "cleared" : w.verdict === "not_cleared" ? "not_cleared" : "cleared");
                                   setVerdictRemarks(w.remarks || "");
                                 }}
-                                className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-xl hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-transparent hover:border-purple-200 transition-all cursor-pointer hover:scale-102 active:scale-98"
+                                className="group inline-flex items-center gap-1.5 px-2 py-1 rounded-xl hover:bg-amber-50 dark:hover:bg-zinc-900/40 border border-transparent hover:border-amber-200 transition-all cursor-pointer hover:scale-102 active:scale-98"
                                 title="Click to mark or update SME verdict"
                               >
                                 <VerdictBadge
                                   verdict={w.verdict}
                                   isResubmitted={w.verdict === "pending" && !!w.remarks && !!w.submission_link}
                                 />
-                                <Edit3 className="h-2.5 w-2.5 text-slate-400 group-hover:text-purple-600 transition-colors shrink-0" />
+                                <Edit3 className="h-2.5 w-2.5 text-slate-400 group-hover:text-amber-700 transition-colors shrink-0" />
                               </button>
                             ) : (
                               <VerdictBadge
@@ -1226,7 +1226,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                 onChange={e => setVerdictRemarks(e.target.value)}
                 rows={3}
                 placeholder="SME observations, strengths, improvement areas..."
-                className="w-full p-2.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-purple-500 resize-none"
+                className="w-full p-2.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-400 resize-none"
               />
             </div>
 
@@ -1242,7 +1242,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                 type="button"
                 disabled={submittingVerdict}
                 onClick={submitVerdict}
-                className="px-4 py-2 rounded-xl text-xs font-black bg-purple-600 hover:bg-purple-700 text-white shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl text-xs font-black bg-zinc-900 hover:bg-zinc-900 text-white shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
               >
                 {submittingVerdict ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
                 Save Verdict
@@ -1321,7 +1321,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <UploadCloud className="h-4 w-4 text-purple-600" />
+              <UploadCloud className="h-4 w-4 text-amber-700" />
               <span>Direct File Upload</span>
             </button>
             <button
@@ -1361,10 +1361,10 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                 onClick={() => fileInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
                   isDragging
-                    ? "border-purple-500 bg-purple-50/60"
+                    ? "border-amber-400 bg-amber-50/60"
                     : selectedFile
                     ? "border-emerald-300 bg-emerald-50/40"
-                    : "border-slate-200 hover:border-purple-300 hover:bg-slate-50/70"
+                    : "border-slate-200 hover:border-amber-200 hover:bg-slate-50/70"
                 }`}
               >
                 {selectedFile ? (
@@ -1376,16 +1376,16 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                       <p className="text-xs font-black text-slate-900 line-clamp-1">{selectedFile.name}</p>
                       <p className="text-[11px] font-semibold text-slate-500">{formatFileSize(selectedFile.size)}</p>
                     </div>
-                    <span className="text-[10px] font-bold text-purple-600 hover:underline">Click to change file</span>
+                    <span className="text-[10px] font-bold text-amber-700 hover:underline">Click to change file</span>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2">
-                    <div className="h-12 w-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                    <div className="h-12 w-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
                       <UploadCloud className="h-6 w-6" />
                     </div>
                     <div>
                       <p className="text-xs font-bold text-slate-800">
-                        Drop document here, or <span className="text-purple-600 underline">browse device</span>
+                        Drop document here, or <span className="text-amber-700 underline">browse device</span>
                       </p>
                       <p className="text-[10px] font-medium text-slate-400 mt-0.5">
                         Supports PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), up to 25 MB
@@ -1436,7 +1436,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                   value={submissionUrlInput}
                   onChange={(e) => setSubmissionUrlInput(e.target.value)}
                   placeholder="https://drive.google.com/file/d/... or https://example.com/doc.pdf"
-                  className="w-full p-2.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-purple-500"
+                  className="w-full p-2.5 bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-medium text-slate-800 outline-none focus:ring-1 focus:ring-amber-400"
                   autoFocus
                 />
               </div>
@@ -1475,7 +1475,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                     className={`px-4 py-2 rounded-xl text-xs font-black text-white shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-1.5 transition-all ${
                       isRevision
                         ? "bg-rose-600 hover:bg-rose-700 active:scale-95"
-                        : "bg-purple-600 hover:bg-purple-700"
+                        : "bg-zinc-900 hover:bg-zinc-900"
                     }`}
                   >
                     {submittingLink ? (
@@ -1569,7 +1569,7 @@ export const SkillTrackerPanel: React.FC<SkillTrackerPanelProps> = ({
                   href={instructionTarget.referenceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 p-2.5 bg-amber-50 dark:bg-indigo-950/40 border border-amber-200 dark:border-indigo-800 text-amber-700 dark:text-amber-300 rounded-xl font-bold hover:underline"
+                  className="inline-flex items-center gap-1.5 p-2.5 bg-amber-50 dark:bg-zinc-900/40 border border-amber-200 dark:border-zinc-800 text-amber-700 dark:text-amber-300 rounded-xl font-bold hover:underline"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span className="truncate max-w-sm">{instructionTarget.referenceUrl}</span>

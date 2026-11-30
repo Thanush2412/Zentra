@@ -229,7 +229,7 @@ export function DeviceManagementModal({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
+                    <div className="p-2 rounded-xl bg-amber-50 dark:bg-zinc-900/40 text-amber-700 dark:text-amber-400">
                       <Laptop className="h-4 w-4" />
                     </div>
                     <span className="font-black text-xs text-slate-900 dark:text-white">Desktop Slot</span>
@@ -279,7 +279,7 @@ export function DeviceManagementModal({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400">
+                    <div className="p-2 rounded-xl bg-amber-50 dark:bg-zinc-900/40 text-amber-700 dark:text-amber-400">
                       <Smartphone className="h-4 w-4" />
                     </div>
                     <span className="font-black text-xs text-slate-900 dark:text-white">Mobile Slot</span>

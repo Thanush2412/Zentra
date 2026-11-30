@@ -521,7 +521,7 @@ export const CoursesTab: React.FC = () => {
                                 {(dept.start_date || dept.end_date) && (
                                   <span
                                     title="Semester / Batch Start & End Date"
-                                    className="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 text-[9px] font-extrabold whitespace-nowrap"
+                                    className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[9px] font-extrabold whitespace-nowrap"
                                   >
                                     {dept.start_date || "?"} → {dept.end_date || "?"}
                                   </span>
@@ -658,10 +658,10 @@ export const CoursesTab: React.FC = () => {
                                       </span>
                                     </div>
                                     <div className="col-span-2 pt-1 border-t border-slate-100">
-                                      <span className="text-[9px] uppercase tracking-wider text-indigo-600 font-bold block mb-0.5">
+                                      <span className="text-[9px] uppercase tracking-wider text-amber-700 font-bold block mb-0.5">
                                         Batch Incharge (Faculty Coordinator)
                                       </span>
-                                      <span className="text-indigo-900 font-black text-xs block">
+                                      <span className="text-zinc-900 font-black text-xs block">
                                         {dept.incharge_mentor_name || "Not Assigned"}
                                       </span>
                                     </div>
@@ -732,7 +732,7 @@ export const CoursesTab: React.FC = () => {
                                               <span className="bg-amber-50 border border-amber-200 text-amber-700 px-2 py-0.5 rounded-full text-[9px] font-extrabold whitespace-nowrap">
                                                 Sem {2 * (i + 1) - 1}: {semOddSubjects.length}
                                               </span>
-                                              <span className="bg-purple-50 border border-purple-100 text-purple-700 px-2 py-0.5 rounded-full text-[9px] font-extrabold whitespace-nowrap">
+                                              <span className="bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 rounded-full text-[9px] font-extrabold whitespace-nowrap">
                                                 Sem {2 * (i + 1)}: {semEvenSubjects.length}
                                               </span>
                                             </div>
@@ -787,7 +787,7 @@ export const CoursesTab: React.FC = () => {
 
                                             {/* Even semester */}
                                             <div className="space-y-2">
-                                              <span className="text-[10px] font-extrabold text-purple-700 uppercase tracking-wider block">
+                                              <span className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider block">
                                                 {semEven} ({semEvenSubjects.length})
                                               </span>
                                               {semEvenSubjects.length === 0 ? (

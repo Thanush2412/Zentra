@@ -704,7 +704,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
             <div className={`space-y-2 ${showYearWiseRooms ? "sm:col-span-2" : ""} border-t border-slate-100 pt-3 mt-1`}>
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+                  <h4 className="text-[10px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-wider">
                     Batch Incharge
                   </h4>
                   <p className="text-[10px] text-slate-400 font-medium">
@@ -726,7 +726,7 @@ export const CourseModal: React.FC<CourseModalProps> = ({
                       incharge_mentor_name: selectedMentor ? selectedMentor.name : ""
                     }));
                   }}
-                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500/80 focus:border-indigo-500 text-slate-800 text-xs cursor-pointer"
+                  className="w-full bg-sunken border border-slate-200 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl px-3.5 py-1.5 font-bold focus:outline-none focus:ring-1 focus:ring-amber-400/80 focus:border-amber-400 text-slate-800 text-xs cursor-pointer"
                 >
                   <option value="">— Select Batch Incharge (Optional) —</option>
                   {form.incharge_mentor_id && !campusMentors.some(m => m.id === form.incharge_mentor_id) && (

@@ -358,7 +358,7 @@ export default function LndQueueTab({
                                   {session.timeSlot}
                                 </span>
                               </div>
-                              <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold mt-1">
+                              <p className="text-[10px] text-amber-700 dark:text-amber-400 font-semibold mt-1">
                                 Current SME: {session.smeName || "Unassigned"}
                               </p>
                             </div>
@@ -395,10 +395,10 @@ export default function LndQueueTab({
                 <div className="space-y-3 pt-4 border-t border-slate-200/80 dark:border-slate-800">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-violet-500" />
+                      <Clock className="h-4 w-4 text-amber-700" />
                       Inbound Reallocation Proposals ({pendingReallocations.length})
                     </h3>
-                    <span className="text-[10px] text-violet-700 dark:text-violet-400 font-bold">
+                    <span className="text-[10px] text-amber-800 dark:text-amber-400 font-bold">
                       Awaiting L&amp;D Approval
                     </span>
                   </div>
@@ -410,7 +410,7 @@ export default function LndQueueTab({
                       return (
                         <div
                           key={req.id}
-                          className="p-4 rounded-2xl border border-violet-200 dark:border-violet-800/80 bg-violet-50/20 dark:bg-violet-950/20 space-y-3.5 shadow-card flex flex-col justify-between"
+                          className="p-4 rounded-2xl border border-amber-200 dark:border-zinc-800/80 bg-amber-50/20 dark:bg-zinc-900/20 space-y-3.5 shadow-card flex flex-col justify-between"
                         >
                           <div className="space-y-2">
                             <div className="flex items-start justify-between gap-2">
@@ -426,7 +426,7 @@ export default function LndQueueTab({
                               <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0 ${
                                 req.request_kind === "escalated_to_lnd"
                                   ? "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-700 animate-pulse"
-                                  : "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300 border-violet-300 dark:border-violet-700"
+                                  : "bg-amber-50 text-amber-800 dark:bg-zinc-900 dark:text-amber-400 border-amber-200 dark:border-zinc-800"
                               }`}>
                                 {req.request_kind === "escalated_to_lnd" ? "Needs L&D Intervention" : (req.request_kind || "Proposal")}
                               </span>
@@ -439,9 +439,9 @@ export default function LndQueueTab({
                                 <span className="text-[10px] text-slate-500">{req.original_time_slot}</span>
                               </div>
                               <div>
-                                <span className="text-[9px] font-black uppercase text-violet-600 block mb-0.5">Proposed Slot &amp; SME</span>
-                                <span className="text-[11px] font-bold text-violet-700 dark:text-violet-300 block">{req.proposed_date_str}</span>
-                                <span className="text-[10px] text-violet-600 font-semibold">{req.proposed_time_slot}</span>
+                                <span className="text-[9px] font-black uppercase text-amber-700 block mb-0.5">Proposed Slot &amp; SME</span>
+                                <span className="text-[11px] font-bold text-amber-800 dark:text-amber-400 block">{req.proposed_date_str}</span>
+                                <span className="text-[10px] text-amber-700 font-semibold">{req.proposed_time_slot}</span>
                                 <span className="text-[10px] text-slate-400 block mt-0.5">SME: {req.sme_name || "Assigned SME"}</span>
                               </div>
                             </div>
@@ -451,7 +451,7 @@ export default function LndQueueTab({
                             </p>
                           </div>
 
-                          <div className="pt-2 border-t border-violet-200/60 dark:border-violet-800/40 flex items-center justify-between gap-2 flex-wrap">
+                          <div className="pt-2 border-t border-amber-200/60 dark:border-zinc-800/40 flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
@@ -480,9 +480,9 @@ export default function LndQueueTab({
                               <button
                                 type="button"
                                 onClick={() => handleOpenSwapMentor(req)}
-                                className="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 hover:bg-indigo-100 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer flex items-center gap-1"
+                                className="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-amber-200 dark:border-zinc-800 bg-amber-50/50 hover:bg-amber-50 dark:bg-zinc-900/30 text-amber-800 dark:text-amber-400 transition-colors cursor-pointer flex items-center gap-1"
                               >
-                                <User className="h-3 w-3 text-indigo-600" />
+                                <User className="h-3 w-3 text-amber-700" />
                                 Swap Mentor
                               </button>
                             </div>
@@ -502,7 +502,7 @@ export default function LndQueueTab({
                                     type="button"
                                     disabled={decidingReallocId === req.id}
                                     onClick={() => decideDemoReallocation(req.id, "approved")}
-                                    className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider bg-violet-600 hover:bg-violet-700 text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                                    className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider bg-zinc-900 hover:bg-zinc-900 text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
                                   >
                                     Approve Proposal
                                   </button>
@@ -522,10 +522,10 @@ export default function LndQueueTab({
                 <div className="space-y-3 pt-4 border-t border-slate-200/80 dark:border-slate-800">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                      <ArrowLeftRight className="h-4 w-4 text-indigo-500" />
+                      <ArrowLeftRight className="h-4 w-4 text-amber-700" />
                       Evaluator Swap Requests ({pendingSwapRequests.length})
                     </h3>
-                    <span className="text-[10px] text-indigo-700 dark:text-indigo-400 font-bold">
+                    <span className="text-[10px] text-amber-800 dark:text-amber-400 font-bold">
                       Requested by Evaluators
                     </span>
                   </div>
@@ -534,7 +534,7 @@ export default function LndQueueTab({
                     {pendingSwapRequests.map((req: any) => (
                       <div
                         key={req.id}
-                        className="p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/20 dark:bg-indigo-950/20 space-y-3.5 shadow-card flex flex-col justify-between"
+                        className="p-4 rounded-2xl border border-amber-200 dark:border-zinc-800/80 bg-amber-50/20 dark:bg-zinc-900/20 space-y-3.5 shadow-card flex flex-col justify-between"
                       >
                         <div className="space-y-2">
                           <div className="flex items-start justify-between gap-2">
@@ -547,7 +547,7 @@ export default function LndQueueTab({
                               </span>
                             </div>
 
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-700 shrink-0">
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 dark:bg-zinc-900 dark:text-amber-400 border border-amber-200 dark:border-zinc-800 shrink-0">
                               Swap Request
                             </span>
                           </div>
@@ -557,7 +557,7 @@ export default function LndQueueTab({
                               Current: {req.dateStr} • {req.timeSlot}
                             </p>
                             {req.proposedDateStr && (
-                              <p className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+                              <p className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
                                 Proposed: {req.proposedDateStr} • {req.proposedTimeSlot}
                               </p>
                             )}
@@ -567,7 +567,7 @@ export default function LndQueueTab({
                           </div>
                         </div>
 
-                        <div className="pt-2 border-t border-indigo-200/60 dark:border-indigo-800/40 flex items-center justify-end gap-2">
+                        <div className="pt-2 border-t border-amber-200/60 dark:border-zinc-800/40 flex items-center justify-end gap-2">
                           {resolveDemoSwap && (
                             <>
                               <button
@@ -600,7 +600,7 @@ export default function LndQueueTab({
                                     setResolvingSwapId(null);
                                   }
                                 }}
-                                className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider bg-indigo-600 hover:bg-indigo-700 text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                                className="px-3.5 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider bg-zinc-900 hover:bg-zinc-900 text-white transition-all cursor-pointer shadow-xs disabled:opacity-50"
                               >
                                 Approve Swap
                               </button>
@@ -691,7 +691,7 @@ export default function LndQueueTab({
                     </div>
                     <div>
                       <span className="text-[9px] font-black uppercase text-slate-400 block">Evaluator Assigned</span>
-                      <span className="font-bold text-indigo-600 dark:text-indigo-400">{item.sme_name || item.smeName || "—"}</span>
+                      <span className="font-bold text-amber-700 dark:text-amber-400">{item.sme_name || item.smeName || "—"}</span>
                     </div>
                     <div>
                       <span className="text-[9px] font-black uppercase text-slate-400 block">Authorized By</span>
@@ -736,7 +736,7 @@ export default function LndQueueTab({
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
               <h3 className="text-sm font-black uppercase text-slate-800 dark:text-white tracking-wider flex items-center gap-2">
-                <User className="h-4 w-4 text-indigo-600" />
+                <User className="h-4 w-4 text-amber-700" />
                 Swap Demo Session to Another Mentor
               </h3>
               <p className="text-[11px] text-slate-500 font-semibold mt-0.5">
@@ -777,7 +777,7 @@ export default function LndQueueTab({
 
             {loadingCandidates ? (
               <div className="p-8 text-center text-xs text-slate-500 space-y-2">
-                <Clock className="h-5 w-5 animate-spin mx-auto text-indigo-500" />
+                <Clock className="h-5 w-5 animate-spin mx-auto text-amber-700" />
                 <p>Checking live timetable and availability for candidate mentors…</p>
               </div>
             ) : mentorSwapError ? (
@@ -800,9 +800,9 @@ export default function LndQueueTab({
                       onClick={() => setSelectedTargetMentorId(cand.id)}
                       className={`w-full p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
                         isSelected
-                          ? "bg-indigo-50 dark:bg-indigo-950/30 border-indigo-500 ring-2 ring-indigo-500 shadow-xs cursor-pointer"
+                          ? "bg-amber-50 dark:bg-zinc-900/30 border-amber-400 ring-2 ring-amber-400 shadow-xs cursor-pointer"
                           : cand.available
-                            ? "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-indigo-300 hover:bg-slate-50 cursor-pointer"
+                            ? "bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-amber-200 hover:bg-slate-50 cursor-pointer"
                             : "bg-slate-50/60 dark:bg-slate-800/20 border-slate-200/50 dark:border-slate-800 opacity-60 cursor-not-allowed"
                       }`}
                     >
@@ -826,7 +826,7 @@ export default function LndQueueTab({
                       </div>
 
                       {isSelected && (
-                        <Check className="h-4.5 w-4.5 text-indigo-600 shrink-0" />
+                        <Check className="h-4.5 w-4.5 text-amber-700 shrink-0" />
                       )}
                     </button>
                   );
@@ -848,7 +848,7 @@ export default function LndQueueTab({
               type="button"
               disabled={!selectedTargetMentorId || swappingMentor}
               onClick={handleConfirmSwapMentor}
-              className="px-4 py-2 text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-all shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 text-xs font-black text-white bg-zinc-900 hover:bg-zinc-900 rounded-xl transition-all shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               {swappingMentor ? (
                 <>

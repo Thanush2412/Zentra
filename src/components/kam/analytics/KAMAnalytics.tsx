@@ -336,7 +336,7 @@ export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
       {/* ── 1. Top Header & Export Toolbar ── */}
       <div className="bg-white rounded-2xl border border-slate-100 p-5 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0">
+          <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-amber-500 via-zinc-900 to-amber-500 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0">
             <BarChart3 className="h-6 w-6" />
           </div>
           <div>
@@ -400,7 +400,7 @@ export const KAMAnalytics: React.FC<KAMAnalyticsProps> = ({
         <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-card relative overflow-hidden group hover:border-amber-400 transition-all">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Students</span>
-            <div className="h-8 w-8 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
+            <div className="h-8 w-8 rounded-xl bg-amber-50 flex items-center justify-center text-amber-700">
               <Users className="h-4 w-4" />
             </div>
           </div>

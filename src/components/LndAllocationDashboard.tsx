@@ -1246,7 +1246,7 @@ export function LndAllocationDashboard() {
             <div className="bg-white/90 dark:bg-[#131317]/90 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-card space-y-4 backdrop-blur-md">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-amber-50 dark:bg-indigo-950/40 text-amber-500 dark:text-amber-400">
+                  <div className="p-2 rounded-xl bg-amber-50 dark:bg-zinc-900/40 text-amber-500 dark:text-amber-400">
                     <Sparkles className="h-4.5 w-4.5" />
                   </div>
                   <div>

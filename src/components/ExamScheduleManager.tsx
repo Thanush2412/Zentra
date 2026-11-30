@@ -1040,7 +1040,7 @@ export const ExamScheduleManager: React.FC<{
       {!embedded ? (
         <div className="bg-white border border-slate-100 rounded-2xl p-5 md:p-6 shadow-card flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="h-11 w-11 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-amber-500 shadow-sm shrink-0">
+            <div className="h-11 w-11 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-amber-400 shadow-sm shrink-0">
               <Award className="h-6 w-6" />
             </div>
             <div>
@@ -1068,7 +1068,7 @@ export const ExamScheduleManager: React.FC<{
                 onClick={() => setActiveMainTab("schedules")}
                 className={`flex-1 sm:flex-initial px-3.5 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   activeMainTab === "schedules"
-                    ? "bg-white text-slate-900 shadow-xs font-extrabold border border-slate-200/80"
+                    ? "bg-zinc-900 text-white shadow-xs font-extrabold"
                     : "text-slate-600 hover:text-slate-900 font-semibold"
                 }`}
               >
@@ -1079,7 +1079,7 @@ export const ExamScheduleManager: React.FC<{
                 onClick={() => setActiveMainTab("marks_registry")}
                 className={`flex-1 sm:flex-initial px-3.5 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   activeMainTab === "marks_registry"
-                    ? "bg-white text-slate-900 shadow-xs font-extrabold border border-slate-200/80"
+                    ? "bg-zinc-900 text-white shadow-xs font-extrabold"
                     : "text-slate-600 hover:text-slate-900 font-semibold"
                 }`}
               >
@@ -1094,9 +1094,9 @@ export const ExamScheduleManager: React.FC<{
                   <button
                     type="button"
                     onClick={handleOpenCreateModal}
-                    className="inline-flex items-center justify-center gap-1.5 h-9 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
+                    className="inline-flex items-center justify-center gap-1.5 h-9 px-4 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-4 w-4 text-amber-400" />
                     <span>Schedule Timetable</span>
                   </button>
 
@@ -1150,7 +1150,7 @@ export const ExamScheduleManager: React.FC<{
                 onClick={() => setActiveMainTab("schedules")}
                 className={`flex-1 sm:flex-initial px-3.5 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   activeMainTab === "schedules"
-                    ? "bg-white text-slate-900 shadow-xs font-extrabold border border-slate-200/80"
+                    ? "bg-zinc-900 text-white shadow-xs font-extrabold"
                     : "text-slate-600 hover:text-slate-900 font-semibold"
                 }`}
               >
@@ -1161,7 +1161,7 @@ export const ExamScheduleManager: React.FC<{
                 onClick={() => setActiveMainTab("marks_registry")}
                 className={`flex-1 sm:flex-initial px-3.5 py-1.5 text-xs rounded-lg transition-all cursor-pointer ${
                   activeMainTab === "marks_registry"
-                    ? "bg-white text-slate-900 shadow-xs font-extrabold border border-slate-200/80"
+                    ? "bg-zinc-900 text-white shadow-xs font-extrabold"
                     : "text-slate-600 hover:text-slate-900 font-semibold"
                 }`}
               >
@@ -1175,7 +1175,7 @@ export const ExamScheduleManager: React.FC<{
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 justify-end">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 justify-end">
             {activeMainTab === "schedules" ? (
               <>
                 <button
@@ -1190,9 +1190,9 @@ export const ExamScheduleManager: React.FC<{
                 <button
                   type="button"
                   onClick={handleOpenCreateModal}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-[0.98]"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4 text-amber-400" />
                   <span>Schedule Timetable</span>
                 </button>
               </>
@@ -1264,7 +1264,7 @@ export const ExamScheduleManager: React.FC<{
             <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs hover:border-slate-300 transition-all">
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Assessment Types</p>
-                <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
+                <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
                   <Award className="h-4 w-4" />
                 </div>
               </div>
@@ -2222,7 +2222,7 @@ export const ExamScheduleManager: React.FC<{
                                         <span
                                           className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${
                                             row.subject_type === "SKILL"
-                                              ? "bg-purple-50 text-purple-700 border-purple-200"
+                                              ? "bg-zinc-100 text-zinc-800 border-zinc-200"
                                               : row.subject_type === "LAB"
                                               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                               : row.subject_type === "GENERAL" || row.subject_type === "ELECTIVE"

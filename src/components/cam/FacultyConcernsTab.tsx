@@ -580,15 +580,15 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Dual Mode Switcher */}
-      <div className="flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
-        <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div className="flex items-center bg-slate-100 dark:bg-zinc-900 p-1 rounded-2xl border border-slate-200 dark:border-zinc-800">
           <button
             type="button"
             onClick={() => setActiveConcernMode("student")}
             className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
               activeConcernMode === "student"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-950"
+                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
             }`}
           >
             <GraduationCap className="h-4 w-4 text-amber-500" />
@@ -599,11 +599,11 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
             onClick={() => setActiveConcernMode("mentor")}
             className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-2 ${
               activeConcernMode === "mentor"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-950"
+                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
             }`}
           >
-            <Users className="h-4 w-4 text-emerald-600" />
+            <Users className="h-4 w-4 text-emerald-500" />
             <span>Mentor Concerns ({data.mentorConcerns.length})</span>
           </button>
         </div>
@@ -619,7 +619,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
                   setCreatingStudentLog({
                     student_id: defaultStudent?.id || "",
                     student_name: defaultStudent?.name || "",
-                    student_reg_no: defaultStudent?.register_number || defaultStudent?.roll_number || "",
+                    student_reg_no: defaultStudent?.roll_number || defaultStudent?.register_number || defaultStudent?.id || "",
                     department: defaultStudent?.department || "",
                     class_group: defaultStudent?.classGroup || "",
                     category: "complaint",
@@ -763,7 +763,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
                           {st.name}
                         </h4>
                         <span className="text-[11px] text-slate-500 font-medium block truncate">
-                          {st.register_number || st.roll_number || "No Reg"} • {st.department || "Dept"}
+                          {st.roll_number || st.register_number || st.id || "No Roll"} • {st.department || "Dept"}
                         </span>
                       </div>
                       <span className="shrink-0 px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-black uppercase">
@@ -799,12 +799,12 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
                         </span>
                       )}
                       {(st.exam_marks_count || 0) > 0 && (
-                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10px] font-black">
+                        <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black">
                           {st.exam_marks_count} Exam{st.exam_marks_count === 1 ? "" : "s"}
                         </span>
                       )}
                       {st.hire_score && (
-                        <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-black">
+                        <span className="px-2 py-0.5 rounded-md bg-zinc-100 border border-zinc-200 text-zinc-800 text-[10px] font-black">
                           HireScore: {st.hire_score}
                         </span>
                       )}
@@ -1157,7 +1157,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
               </div>
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
                 <span className="text-[10px] font-black uppercase text-slate-400 block">HireScore</span>
-                <span className="text-base font-black text-indigo-700">
+                <span className="text-base font-black text-amber-700">
                   {selectedStudentForDetails.hire_score || "N/A"}
                 </span>
               </div>
@@ -1349,7 +1349,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
                                     href={metrics.proofUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold inline-flex items-center gap-1 hover:underline"
+                                    className="px-2 py-0.5 rounded-lg bg-zinc-100 text-zinc-800 border border-zinc-200 text-[10px] font-bold inline-flex items-center gap-1 hover:underline"
                                   >
                                     <span>View Proof</span>
                                     <ExternalLink className="h-2.5 w-2.5" />
@@ -1362,7 +1362,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
                             {log.category === "placement" && metrics && (
                               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                                 {metrics.readinessLevel && (
-                                  <span className="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 text-[10px] font-black">
+                                  <span className="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-black">
                                     {metrics.readinessLevel}
                                   </span>
                                 )}
@@ -1434,7 +1434,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
                       >
                         <div className="space-y-0.5 min-w-[200px]">
                           <div className="flex items-center gap-1.5">
-                            <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 text-[9.5px] font-black uppercase">
+                            <span className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[9.5px] font-black uppercase">
                               {em.exam_type || "Exam"}
                             </span>
                             <span className="font-black text-slate-900 text-xs">
@@ -2036,8 +2036,8 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
               )}
 
               {creatingStudentLog.category === "placement" && (
-                <div className="p-3 bg-indigo-50/50 border border-indigo-200 rounded-2xl space-y-3">
-                  <span className="text-[10px] font-black uppercase text-indigo-800 tracking-wider block">
+                <div className="p-3 bg-amber-50/50 border border-amber-200 rounded-2xl space-y-3">
+                  <span className="text-[10px] font-black uppercase text-amber-800 tracking-wider block">
                     Placement Readiness
                   </span>
                   <div className="grid grid-cols-2 gap-2">
@@ -2333,8 +2333,8 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
               )}
 
               {editingStudentLog.category === "placement" && (
-                <div className="p-3 bg-indigo-50/50 border border-indigo-200 rounded-2xl space-y-3">
-                  <span className="text-[10px] font-black uppercase text-indigo-800 tracking-wider block">
+                <div className="p-3 bg-amber-50/50 border border-amber-200 rounded-2xl space-y-3">
+                  <span className="text-[10px] font-black uppercase text-amber-800 tracking-wider block">
                     Placement Readiness
                   </span>
                   <div className="grid grid-cols-2 gap-2">
@@ -2424,7 +2424,7 @@ export const FacultyConcernsTab: React.FC<FacultyConcernsTabProps> = ({
           <div className="bg-white border border-slate-200 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-4">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] font-black uppercase text-indigo-600 tracking-wider block">
+                <span className="text-[10px] font-black uppercase text-amber-700 tracking-wider block">
                   Faculty Concerns
                 </span>
                 <h3 className="text-base font-black text-slate-900">

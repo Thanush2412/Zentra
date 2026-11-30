@@ -101,10 +101,10 @@ const StatusBadge = ({ status }: { status: string }) => {
   const map: Record<string, string> = {
     pending_cm: "bg-amber-50 text-amber-700 border-amber-200/80",
     pending_origin_cm: "bg-amber-50 text-amber-700 border-amber-200/80",
-    pending_cm_acceptance: "bg-purple-50 text-purple-700 border-purple-200/80",
+    pending_cm_acceptance: "bg-amber-50 text-amber-800 border-amber-200/80",
     capacity_partially_accepted: "bg-amber-50 text-amber-700 border-amber-200/80",
     priority_allocation: "bg-amber-50 text-amber-700 border-amber-200/80",
-    pending_final_confirmation: "bg-purple-50 text-purple-700 border-purple-200/80",
+    pending_final_confirmation: "bg-amber-50 text-amber-800 border-amber-200/80",
     assigned: "bg-blue-50 text-blue-700 border-blue-200/80",
     pending_verification: "bg-amber-50 text-amber-700 border-amber-200/80",
     completed: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
@@ -169,8 +169,8 @@ const ConductedStatusBadge = ({
     } else {
       const pendingEval = alloc - ev;
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 border border-purple-300">
-          <Clock className="w-3 h-3 text-purple-600" /> Partially Conducted ({ev}/{alloc} — {pendingEval} Pending)
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
+          <Clock className="w-3 h-3 text-amber-700" /> Partially Conducted ({ev}/{alloc} — {pendingEval} Pending)
         </span>
       );
     }
@@ -178,7 +178,7 @@ const ConductedStatusBadge = ({
 
   if (status === "pending_verification") {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-indigo-300">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
         <CheckSquare className="w-3 h-3 text-amber-500" /> Evaluations Completed — Pending CM Verification
       </span>
     );
@@ -187,7 +187,7 @@ const ConductedStatusBadge = ({
   if (status === "assigned") {
     if (ev > 0) {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-indigo-300">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
           <Activity className="w-3 h-3 text-amber-500" /> Conducting Evaluations ({ev}/{alloc})
         </span>
       );
@@ -671,7 +671,7 @@ const StudentConductedRosterDrawer = ({
                 Session Detail
                 <StatusBadge status={interview.status} />
                 <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
-                  isExternalSession ? "bg-purple-50 text-purple-700 border-purple-200" : "bg-blue-50 text-blue-700 border-blue-200"
+                  isExternalSession ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-blue-50 text-blue-700 border-blue-200"
                 }`}>
                   {(interview.type || "internal").toUpperCase()}
                 </span>
@@ -970,7 +970,7 @@ const StudentConductedRosterDrawer = ({
                                 </p>
                               </div>
                               <div className="text-right">
-                                <p className="text-sm font-black text-purple-700">{cr.accepted_student_capacity || 0} students</p>
+                                <p className="text-sm font-black text-amber-800">{cr.accepted_student_capacity || 0} students</p>
                                 <Badge variant={cr.status === "accepted" ? "success" : cr.status === "declined" ? "destructive" : "warning"} className="text-[9px] mt-0.5">
                                   {cr.status || "pending"}
                                 </Badge>
@@ -982,10 +982,10 @@ const StudentConductedRosterDrawer = ({
                     );
                   })()}
                   {/* Totals */}
-                  <Card className="border-purple-200 bg-purple-50/30">
+                  <Card className="border-amber-200 bg-amber-50/30">
                     <CardContent className="p-4 flex items-center justify-between">
-                      <span className="text-xs font-black text-purple-900">Total Accepted Capacity</span>
-                      <span className="text-sm font-black text-purple-700">
+                      <span className="text-xs font-black text-zinc-900">Total Accepted Capacity</span>
+                      <span className="text-sm font-black text-amber-800">
                         {interview.accepted_capacity || 0} / {reqCount} students
                       </span>
                     </CardContent>
@@ -1015,12 +1015,12 @@ const StudentConductedRosterDrawer = ({
                 {/* Event 2 — external broadcast */}
                 {isExternalSession && (
                   <div className="relative">
-                    <div className="absolute -left-6 top-1 w-4 h-4 rounded-full border-2 border-white shadow bg-purple-500" />
-                    <Card className="border-purple-200 bg-purple-50/30"><CardContent className="p-3.5 space-y-1">
+                    <div className="absolute -left-6 top-1 w-4 h-4 rounded-full border-2 border-white shadow bg-amber-500" />
+                    <Card className="border-amber-200 bg-amber-50/30"><CardContent className="p-3.5 space-y-1">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-black text-purple-900">2. Zone Broadcast — Capacity Requests</p>
+                        <p className="text-xs font-black text-zinc-900">2. Zone Broadcast — Capacity Requests</p>
                       </div>
-                      <p className="text-xs text-purple-800">
+                      <p className="text-xs text-amber-800">
                         Capacity request broadcast to regional partner colleges. Total accepted: <strong>{interview.accepted_capacity || 0}/{reqCount}</strong>.
                       </p>
                     </CardContent></Card>
@@ -1170,13 +1170,13 @@ const PrioritySplitPreviewDialog: React.FC<PrioritySplitPreviewDialogProps> = ({
       {/* Header */}
       <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/90 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-700">
+          <div className="h-9 w-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-800">
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
             <h3 className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
               Priority Split Allocation Preview
-              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200">
+              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
                 Zone Split
               </span>
             </h3>
@@ -1202,8 +1202,8 @@ const PrioritySplitPreviewDialog: React.FC<PrioritySplitPreviewDialogProps> = ({
           <span className="text-lg font-black text-slate-800">{totalRequested}</span>
         </div>
         <div className="p-3 text-center">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 block">Zone Accepted</span>
-          <span className="text-lg font-black text-purple-800">{acceptedCapacity}</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">Zone Accepted</span>
+          <span className="text-lg font-black text-amber-800">{acceptedCapacity}</span>
         </div>
         <div className="p-3 text-center">
           <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Split Allocated</span>
@@ -1244,7 +1244,7 @@ const PrioritySplitPreviewDialog: React.FC<PrioritySplitPreviewDialogProps> = ({
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2">
-                      <Building className="w-4 h-4 text-purple-600 shrink-0" />
+                      <Building className="w-4 h-4 text-amber-700 shrink-0" />
                       <div>
                         <div className="font-extrabold text-xs text-slate-800">
                           {alloc.target_college_name || "Partner Campus"}
@@ -2994,7 +2994,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                       isSelected
                         ? "border-[#4F46E5] bg-pink-50/40 ring-2 ring-[#4F46E5]/40 shadow-xs"
                         : dayExamInfo
-                        ? "bg-purple-50/30 border-purple-200 hover:border-purple-300"
+                        ? "bg-amber-50/30 border-amber-200 hover:border-amber-200"
                         : day.isCurrentMonth
                         ? "bg-white border-slate-200/90 hover:border-amber-400 hover:shadow-xs"
                         : "bg-slate-50/50 border-slate-100 text-slate-300"
@@ -3010,7 +3010,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                       </span>
                       <div className="flex items-center gap-1">
                         {dayExamInfo && (
-                          <span className="text-[8px] font-black bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded border border-purple-200" title={dayExamInfo}>
+                          <span className="text-[8px] font-black bg-amber-50 text-amber-800 px-1.5 py-0.5 rounded border border-amber-200" title={dayExamInfo}>
                             EXAM
                           </span>
                         )}
@@ -3025,7 +3025,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                     {/* Interview Badges & Exam indicator inside Calendar Day Cell */}
                     <div className="space-y-1 mt-1.5">
                       {dayExamInfo && (
-                        <div className="text-[8.5px] font-bold text-purple-800 bg-purple-100/70 border border-purple-200 px-1 py-0.5 rounded truncate" title={dayExamInfo}>
+                        <div className="text-[8.5px] font-bold text-amber-800 bg-amber-50/70 border border-amber-200 px-1 py-0.5 rounded truncate" title={dayExamInfo}>
                           {dayExamInfo}
                         </div>
                       )}
@@ -3038,13 +3038,13 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                               : inv.status === "declined" || inv.status === "cancelled"
                               ? "bg-rose-100/90 text-rose-900 border border-rose-300/80"
                               : inv.type === "external"
-                              ? "bg-purple-100/90 text-purple-900 border border-purple-300/80"
+                              ? "bg-amber-50/90 text-zinc-900 border border-amber-200/80"
                               : "bg-blue-100/90 text-blue-900 border border-blue-300/80"
                           }`}
                         >
                           <span className="truncate">{inv.subject}</span>
                           {inv.type === "external" && (
-                            <span className="text-[8px] font-black text-purple-700 bg-purple-200/80 px-1 rounded">EXT</span>
+                            <span className="text-[8px] font-black text-amber-800 bg-amber-100/80 px-1 rounded">EXT</span>
                           )}
                         </div>
                       ))}
@@ -3094,8 +3094,8 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                 {/* Modal Scrollable Body */}
                 <div className="overflow-y-auto pr-1 space-y-3 flex-1 max-h-[60vh]">
                   {getExamDayInfo(selectedCalendarDate) && (
-                    <div className="p-3 bg-purple-50 border border-purple-200 rounded-xl text-purple-900 font-bold text-xs flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-purple-600 shrink-0" />
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-zinc-900 font-bold text-xs flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
                       <span>Exam Day Notice: This date is configured for exams ({getExamDayInfo(selectedCalendarDate)}). Interviews are not conducted on exam days.</span>
                     </div>
                   )}
@@ -3112,7 +3112,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <StatusBadge status={inv.status} />
                             <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border ${
-                              inv.type === "external" ? "bg-purple-50 text-purple-700 border-purple-200" : "bg-blue-50 text-blue-700 border-blue-200"
+                              inv.type === "external" ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-blue-50 text-blue-700 border-blue-200"
                             }`}>
                               {(inv.type || "internal").toUpperCase()}
                             </span>
@@ -3321,7 +3321,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                           />
                           <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
                             req.type === "external"
-                              ? "bg-purple-50 text-purple-700 border-purple-200"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
                               : "bg-blue-50 text-blue-700 border-blue-200"
                           }`}>
                             {(req.type || "internal").toUpperCase()}
@@ -3487,7 +3487,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                       onClick={() => setSelectedStudent(st)}
                                       className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
                                         isSelected
-                                          ? "bg-amber-50/80 border-indigo-400 shadow-2xs ring-1 ring-indigo-400/20"
+                                          ? "bg-amber-50/80 border-amber-400 shadow-2xs ring-1 ring-amber-400/20"
                                           : evl
                                           ? "bg-emerald-50/40 border-emerald-200/80 hover:bg-emerald-50"
                                           : "bg-white border-slate-200 hover:border-slate-300"
@@ -3795,7 +3795,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                         <StatusBadge status={req.status} />
                         <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
                           req.type === "external"
-                            ? "bg-purple-50 text-purple-700 border-purple-200"
+                            ? "bg-amber-50 text-amber-800 border-amber-200"
                             : "bg-blue-50 text-blue-700 border-blue-200"
                         }`}>
                           {(req.type || "internal").toUpperCase()}
@@ -3842,8 +3842,8 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                 {isHostCampus ? (
                                   /* Host Campus: Displays overall broadcast tally & Priority Split trigger */
                                   <div className="flex items-center gap-2">
-                                    <span className="text-[11px] font-bold text-purple-700 bg-purple-50 px-3 py-1.5 rounded-xl border border-purple-200">
-                                      Zone Broadcast: <strong className="text-purple-900 font-black">{totalAccepted}</strong>/{totalReq} Accepted
+                                    <span className="text-[11px] font-bold text-amber-800 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
+                                      Zone Broadcast: <strong className="text-zinc-900 font-black">{totalAccepted}</strong>/{totalReq} Accepted
                                       {remainingNeeded > 0 ? ` (${remainingNeeded} Needed)` : " (Fully Tallied)"}
                                     </span>
                                     {totalAccepted > 0 && (
@@ -3877,9 +3877,9 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                       )}
                                     </div>
                                   ) : remainingNeeded > 0 ? (
-                                    <div className="flex items-center gap-1.5 bg-purple-50 p-1.5 rounded-xl border border-purple-200">
-                                      <span className="text-[10px] font-black text-purple-900 px-1">
-                                        Needed: <strong className="text-purple-700 font-black">{remainingNeeded}</strong>/{totalReq}
+                                    <div className="flex items-center gap-1.5 bg-amber-50 p-1.5 rounded-xl border border-amber-200">
+                                      <span className="text-[10px] font-black text-zinc-900 px-1">
+                                        Needed: <strong className="text-amber-800 font-black">{remainingNeeded}</strong>/{totalReq}
                                       </span>
                                       <input
                                         type="number"
@@ -3887,7 +3887,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                         max={remainingNeeded}
                                         defaultValue={Math.min(10, remainingNeeded)}
                                         id={`cap_accept_inp_${req.id}`}
-                                        className="w-14 p-1 border border-purple-300 rounded-lg text-xs font-black bg-white outline-none text-purple-900 text-center"
+                                        className="w-14 p-1 border border-amber-200 rounded-lg text-xs font-black bg-white outline-none text-zinc-900 text-center"
                                         title={`Enter capacity your campus can accept (up to ${remainingNeeded})`}
                                       />
                                       <button
@@ -4425,7 +4425,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                                             key={m.id}
                                             className={`p-3.5 rounded-xl border transition-all ${
                                               isMentorActive
-                                                ? "bg-amber-50/50 border-indigo-300 shadow-xs"
+                                                ? "bg-amber-50/50 border-amber-200 shadow-xs"
                                                 : "bg-white border-slate-200 hover:border-slate-300"
                                             }`}
                                           >
@@ -4801,7 +4801,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                         <td className="px-4 py-3">
                           <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
                             i.type === "external"
-                              ? "bg-purple-50 text-purple-700 border-purple-200"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
                               : "bg-blue-50 text-blue-700 border-blue-200"
                           }`}>{(i.type || "internal").toUpperCase()}</span>
                         </td>
@@ -4913,7 +4913,7 @@ export const InterviewModule: React.FC<InterviewModuleProps> = ({
                         <td className="px-4 py-3">
                           <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
                             i.type === "external"
-                              ? "bg-purple-50 text-purple-700 border-purple-200"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
                               : "bg-blue-50 text-blue-700 border-blue-200"
                           }`}>{(i.type || "internal").toUpperCase()}</span>
                         </td>

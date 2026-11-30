@@ -259,7 +259,7 @@ export function NotificationsView({ userId, portalType }: { userId?: string; por
 
       {/* Device Notification Alert Banner */}
       {deviceNotifStatus !== "granted" && !hidePermissionBanner && (
-        <div className="bg-gradient-to-r from-indigo-50 to-blue-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs relative">
+        <div className="bg-gradient-to-r from-amber-500 to-blue-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs relative">
           <button
             type="button"
             onClick={handleHidePermissionBanner}

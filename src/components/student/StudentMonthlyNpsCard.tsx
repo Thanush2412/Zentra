@@ -50,7 +50,7 @@ const SCORE_CONFIG: Record<
     icon: ThumbsUp,
     accentColor: "text-amber-500",
     checkedClasses:
-      "peer-checked:border-amber-500 peer-checked:bg-amber-50/90 peer-checked:text-zinc-900 peer-checked:ring-1 peer-checked:ring-indigo-600/30 shadow-xs"
+      "peer-checked:border-amber-500 peer-checked:bg-amber-50/90 peer-checked:text-zinc-900 peer-checked:ring-1 peer-checked:ring-amber-400/30 shadow-xs"
   },
   4: {
     label: "Good",
@@ -324,7 +324,7 @@ export function StudentMonthlyNpsCard({
                       className="peer sr-only"
                     />
                     <div
-                      className={`flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200/90 bg-white text-slate-700 font-semibold transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500/40 hover:border-slate-300 hover:bg-slate-50/60 shadow-2xs ${config.checkedClasses}`}
+                      className={`flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200/90 bg-white text-slate-700 font-semibold transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400/40 hover:border-slate-300 hover:bg-slate-50/60 shadow-2xs ${config.checkedClasses}`}
                     >
                       <div className="flex items-center gap-1.5 mb-1">
                         <span className="text-base font-black leading-none">{option.value}</span>
@@ -372,7 +372,7 @@ export function StudentMonthlyNpsCard({
                       className="peer sr-only"
                     />
                     <div
-                      className={`flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200/90 bg-white text-slate-700 font-semibold transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500/40 hover:border-slate-300 hover:bg-slate-50/60 shadow-2xs ${config.checkedClasses}`}
+                      className={`flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200/90 bg-white text-slate-700 font-semibold transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400/40 hover:border-slate-300 hover:bg-slate-50/60 shadow-2xs ${config.checkedClasses}`}
                     >
                       <div className="flex items-center gap-1.5 mb-1">
                         <span className="text-base font-black leading-none">{option.value}</span>

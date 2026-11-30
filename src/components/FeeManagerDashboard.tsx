@@ -1088,7 +1088,7 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
     <div className="flex flex-col md:flex-row h-full overflow-hidden bg-warm-canvas text-slate-800 dark:text-slate-200 font-sans">
       {/* Sleek Floating Sidebar */}
       <aside className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
-        <div className="flex flex-col flex-1 overflow-y-auto">
+        <div className="flex flex-col flex-1 min-h-0 overflow-y-auto pr-0.5">
           {/* Nav items */}
           <nav className={`sidebar-role-fee-manager py-2 space-y-1 ${isCollapsed ? "px-1" : "px-4"}`}>
             {tabs.map(({ id, label, icon: Icon }) => {
@@ -1323,11 +1323,11 @@ export const FeeManagerDashboard: React.FC<FeeManagerDashboardProps> = ({
                     <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 mt-1">
                       {fmt(reportsData.totalTargetOverall)}
                     </h3>
-                    <p className="text-[10px] font-extrabold text-purple-500 mt-2">
+                    <p className="text-[10px] font-extrabold text-amber-700 mt-2">
                       FPC + College tuition target
                     </p>
                   </div>
-                  <div className="h-11 w-11 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-500 border border-purple-500/20 shadow-inner">
+                  <div className="h-11 w-11 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-700 border border-amber-400/20 shadow-inner">
                     <Users className="h-5 w-5" />
                   </div>
                 </Card>

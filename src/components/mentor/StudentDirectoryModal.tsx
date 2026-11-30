@@ -422,7 +422,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                   <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
                     <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-1">
                       <span>Exams Taken</span>
-                      <BookOpen className="w-4 h-4 text-indigo-500" />
+                      <BookOpen className="w-4 h-4 text-amber-700" />
                     </div>
                     <p className="text-xl font-black text-slate-900">
                       {profileData?.examMarks?.length ?? 0}
@@ -444,7 +444,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                   <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
                     <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-1">
                       <span>All Authority Logs</span>
-                      <Star className="w-4 h-4 text-purple-500" />
+                      <Star className="w-4 h-4 text-amber-700" />
                     </div>
                     <p className="text-xl font-black text-slate-900">
                       {profileData?.multiRoleLogs?.length ?? 0}
@@ -630,7 +630,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                                   <td className="px-4 py-2.5 font-bold text-slate-900">Week {st.week_number}</td>
                                   <td className="px-4 py-2.5 font-medium text-slate-700">{st.subject || "Skill Module"}</td>
                                   <td className="px-4 py-2.5">
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                                       {st.viva_assessment || "Evaluated"}
                                     </span>
                                   </td>
@@ -905,7 +905,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                         const isMentor = log.roleLabel === "Mentor";
 
                         const badgeColor = isCM
-                          ? "bg-purple-100 text-purple-800 border-purple-200"
+                          ? "bg-amber-50 text-amber-800 border-amber-200"
                           : isKAM
                           ? "bg-amber-100 text-amber-800 border-amber-200"
                           : isMentor
@@ -918,7 +918,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                             : log.category === "complaint"
                             ? "bg-rose-50 text-rose-700 border-rose-200"
                             : log.category === "marks"
-                            ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                            ? "bg-amber-50 text-amber-800 border-amber-200"
                             : "bg-emerald-50 text-emerald-700 border-emerald-200";
 
                         return (

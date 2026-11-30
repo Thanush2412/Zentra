@@ -332,7 +332,7 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                         r.type === "bug"
                           ? "bg-rose-50 text-rose-700 border-rose-200"
                           : r.type === "feature"
-                          ? "bg-purple-50 text-purple-700 border-purple-200"
+                          ? "bg-amber-50 text-amber-800 border-amber-200"
                           : r.type === "suggestion"
                           ? "bg-sky-50 text-sky-700 border-sky-200"
                           : "bg-slate-100 text-slate-700 border-slate-200"
@@ -461,9 +461,9 @@ export const FeedbackTab: React.FC<FeedbackTabProps> = ({
                               : (r.user_role || "").toLowerCase() === "mentor"
                               ? "bg-teal-100 text-teal-800 border-teal-200"
                               : normalizeRoleValue(r.user_role || "") === "cm"
-                              ? "bg-violet-100 text-violet-800 border-violet-200"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
                               : normalizeRoleValue(r.user_role || "") === "L and D"
-                              ? "bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
                               : "bg-gray-100 text-gray-800 border-gray-200"
                           }`}
                         >

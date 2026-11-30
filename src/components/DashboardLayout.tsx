@@ -1070,7 +1070,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                   <button
                     type="button"
                     onClick={handleSendTestNotification}
-                    className="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-indigo-900/40 dark:text-amber-300 font-bold text-[10px] transition-colors shrink-0 cursor-pointer"
+                    className="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-zinc-900/40 dark:text-amber-300 font-bold text-[10px] transition-colors shrink-0 cursor-pointer"
                     title="Send a sample notification to your OS lock screen / notification center"
                   >
                     Test Alert
@@ -1763,7 +1763,7 @@ export function DashboardLayout({ children, requiredRole, hideFloatingFeedback =
                                     item.type === "bug"
                                       ? "bg-rose-50 text-rose-700 border-rose-200"
                                       : item.type === "feature"
-                                      ? "bg-purple-50 text-purple-700 border-purple-200"
+                                      ? "bg-amber-50 text-amber-800 border-amber-200"
                                       : "bg-slate-100 text-slate-800 border-slate-200"
                                   }`}
                                 >

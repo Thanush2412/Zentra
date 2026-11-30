@@ -219,7 +219,7 @@ export const CourseInfoModal: React.FC<CourseInfoModalProps> = ({
                 {collegeName}
               </span>
               {resolvedCourse.shift_based === 1 ? (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 bg-purple-50 text-purple-700 border border-purple-100 rounded">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded">
                   Shift-Based Course
                 </span>
               ) : (
@@ -292,7 +292,7 @@ export const CourseInfoModal: React.FC<CourseInfoModalProps> = ({
 
                 <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl space-y-1">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    <Layers className="h-3 w-3 text-purple-500" />
+                    <Layers className="h-3 w-3 text-amber-700" />
                     <span>Shift Model</span>
                   </div>
                   <div className="text-sm font-extrabold text-slate-800 capitalize truncate">

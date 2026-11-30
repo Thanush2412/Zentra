@@ -1311,10 +1311,10 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Attendance Integrity</span>
             <div className="flex items-center justify-between mt-1">
               <span className="text-base font-black text-slate-900">{domainSummary.avgAtt}%</span>
-              <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">Biometric</span>
+              <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">Biometric</span>
             </div>
             <div className="w-full bg-slate-200 h-1.5 rounded-full mt-2 overflow-hidden">
-              <div className="bg-indigo-500 h-full rounded-full transition-all" style={{ width: `${Math.min(100, domainSummary.avgAtt)}%` }} />
+              <div className="bg-amber-500 h-full rounded-full transition-all" style={{ width: `${Math.min(100, domainSummary.avgAtt)}%` }} />
             </div>
           </div>
 
@@ -1531,7 +1531,7 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
                           </div>
                           <div className="p-2 bg-white rounded-2xl border border-slate-100 shadow-card">
                             <span className="text-[9px] text-slate-400 block font-bold">Attendance</span>
-                            <span className="font-mono font-black text-xs text-purple-600">{audit.attendance_score ?? (audit as any).evidenceSnapshot?.attendanceScore ?? 0}%</span>
+                            <span className="font-mono font-black text-xs text-amber-700">{audit.attendance_score ?? (audit as any).evidenceSnapshot?.attendanceScore ?? 0}%</span>
                           </div>
                         </div>
 
@@ -1746,7 +1746,7 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
                     </div>
                     <div className="p-2 bg-slate-50 rounded-lg border border-slate-200">
                       <span className="text-[9px] text-slate-400 block font-bold">Attendance</span>
-                      <span className="font-mono font-black text-xs text-purple-600">{audit.attendance_score}%</span>
+                      <span className="font-mono font-black text-xs text-amber-700">{audit.attendance_score}%</span>
                     </div>
                   </div>
 
@@ -2186,12 +2186,12 @@ export const CampusAuditManager: React.FC<CampusAuditManagerProps> = ({
           {/* STAGE 4: ATTENDANCE & AUTOMATED INTRA-KAM PEER ROUTING */}
           {wizardStage === 4 && (
             <div className="space-y-4">
-              <div className="bg-purple-50/60 border border-purple-100 rounded-xl p-3 flex items-center justify-between">
+              <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-extrabold text-purple-900 block">Stage 4: Attendance &amp; Peer Routing</span>
-                  <span className="text-[10px] text-purple-700">Attendance Score: {calculatedAttScore}%</span>
+                  <span className="text-xs font-extrabold text-zinc-900 block">Stage 4: Attendance &amp; Peer Routing</span>
+                  <span className="text-[10px] text-amber-800">Attendance Score: {calculatedAttScore}%</span>
                 </div>
-                <Clock className="h-5 w-5 text-purple-600" />
+                <Clock className="h-5 w-5 text-amber-700" />
               </div>
 
               <div className="space-y-2 border border-slate-200 rounded-xl p-4">

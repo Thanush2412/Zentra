@@ -15,7 +15,7 @@ const variantStyles: Record<AlertVariant, { container: string; icon: React.React
     icon: <Info className="h-4 w-4 text-slate-500" />,
   },
   info: {
-    container: "bg-amber-50 border-amber-200 text-zinc-900 dark:bg-indigo-950/40 dark:border-indigo-800 dark:text-indigo-200",
+    container: "bg-amber-50 border-amber-200 text-zinc-900 dark:bg-zinc-900/40 dark:border-zinc-800 dark:text-amber-400",
     icon: <Info className="h-4 w-4 text-amber-500 dark:text-amber-400" />,
   },
   success: {

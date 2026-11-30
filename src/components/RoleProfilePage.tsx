@@ -174,7 +174,7 @@ function RoleProfileContent() {
       </button>
 
       <header className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center">
-        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-indigo-50 text-lg font-bold text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-200">{initials(name)}</div>
+        <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-amber-50 text-lg font-bold text-amber-800 dark:bg-zinc-900/40 dark:text-amber-400">{initials(name)}</div>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">My profile</p>
           <h1 className="mt-1 truncate text-xl font-bold text-slate-900 dark:text-white">{name}</h1>
@@ -216,9 +216,9 @@ function RoleProfileContent() {
         <form onSubmit={saveStudentDetails} className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-sm font-bold text-slate-900 dark:text-white">Edit personal details</h2><button type="button" onClick={() => setEditing(false)} className="text-xs font-semibold text-slate-500 hover:text-slate-900">Cancel</button></div>
           <div className="grid gap-4 sm:grid-cols-2">
-            {(["name", "email", "phone", "parent_phone", "dob"] as const).map((key) => <label key={key} className="space-y-1.5"><span className="text-xs font-semibold capitalize text-slate-600 dark:text-slate-300">{key === "parent_phone" ? "Parent phone" : key.replace(/_/g, " ")}</span><input type={key === "dob" ? "date" : key === "email" ? "email" : "text"} value={draft[key]} onChange={(event) => setDraft((previous) => ({ ...previous, [key]: event.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white" /></label>)}
+            {(["name", "email", "phone", "parent_phone", "dob"] as const).map((key) => <label key={key} className="space-y-1.5"><span className="text-xs font-semibold capitalize text-slate-600 dark:text-slate-300">{key === "parent_phone" ? "Parent phone" : key.replace(/_/g, " ")}</span><input type={key === "dob" ? "date" : key === "email" ? "email" : "text"} value={draft[key]} onChange={(event) => setDraft((previous) => ({ ...previous, [key]: event.target.value }))} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white" /></label>)}
           </div>
-          <button type="submit" disabled={saving} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"><Save className="h-4 w-4" />{saving ? "Saving…" : "Save changes"}</button>
+          <button type="submit" disabled={saving} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"><Save className="h-4 w-4" />{saving ? "Saving…" : "Save changes"}</button>
         </form>
       )}
 

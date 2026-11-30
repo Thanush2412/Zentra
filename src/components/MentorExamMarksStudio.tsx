@@ -259,7 +259,7 @@ export const MentorExamMarksStudio: React.FC = () => {
     if (pct >= 80) return { grade: "A+", label: "Excellent", color: "bg-green-100 text-green-800 border-green-300" };
     if (pct >= 70) return { grade: "A", label: "Very Good", color: "bg-teal-100 text-teal-800 border-teal-300" };
     if (pct >= 60) return { grade: "B+", label: "Good", color: "bg-blue-100 text-blue-800 border-blue-300" };
-    if (pct >= 50) return { grade: "B", label: "Above Average", color: "bg-amber-100 text-amber-800 border-indigo-300" };
+    if (pct >= 50) return { grade: "B", label: "Above Average", color: "bg-amber-100 text-amber-800 border-amber-300" };
     if (marksVal >= passM) return { grade: "C", label: "Pass", color: "bg-amber-100 text-amber-800 border-amber-300" };
     return { grade: "RA / F", label: "Re-Appear", color: "bg-rose-100 text-rose-800 border-rose-300" };
   };
@@ -546,7 +546,7 @@ export const MentorExamMarksStudio: React.FC = () => {
   return (
     <div className="space-y-6 font-sans">
       {/* Header Banner */}
-      <div className="bg-slate-900 p-5 md:p-6 rounded-2xl text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4 border border-slate-800">
+      <div className="bg-zinc-900 p-5 md:p-6 rounded-2xl text-white shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4 border border-zinc-800">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">

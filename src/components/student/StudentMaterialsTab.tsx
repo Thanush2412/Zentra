@@ -117,7 +117,7 @@ export default function StudentMaterialsTab({
                   onClick={() => setSelectedMaterialSubject(subj.name)}
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 border shadow-2xs ${
                     isSelected
-                      ? "bg-slate-900 border-slate-900 text-white ring-2 ring-indigo-500/20"
+                      ? "bg-slate-900 border-slate-900 text-white ring-2 ring-amber-400/20"
                       : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                   }`}
                 >
@@ -245,7 +245,7 @@ export default function StudentMaterialsTab({
                           isPPT
                             ? "bg-amber-50 text-amber-800 border-amber-200/70"
                             : isQuestionBank
-                            ? "bg-purple-50 text-purple-800 border-purple-200/70"
+                            ? "bg-amber-50 text-amber-800 border-amber-200/70"
                             : "bg-amber-50 text-amber-800 border-amber-200/70"
                         }`}
                       >

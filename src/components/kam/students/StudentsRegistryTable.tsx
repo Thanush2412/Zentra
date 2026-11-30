@@ -539,7 +539,7 @@ export const StudentsRegistryTable: React.FC<StudentsRegistryTableProps> = ({
                             {st.classGroup && st.classGroup !== st.department && ` • ${st.classGroup}`}
                           </div>
                           {st.inchargeMentorName ? (
-                            <div className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                            <div className="text-[10px] font-bold text-amber-700 dark:text-amber-400 mt-0.5">
                               Incharge: {st.inchargeMentorName}
                             </div>
                           ) : (
@@ -744,8 +744,8 @@ function StudentInlineInspectionRow({ studentId, collegeId, rollNumber, studentN
           <span className="font-extrabold text-zinc-900 dark:text-zinc-100 truncate block mt-0.5">{classGroup || data?.student?.classGroup || "General Batch"}</span>
         </div>
         <div>
-          <span className="text-[10px] font-bold uppercase text-indigo-600 dark:text-indigo-400 tracking-wider block">Batch Incharge</span>
-          <span className="font-black text-indigo-700 dark:text-indigo-300 truncate block mt-0.5">
+          <span className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400 tracking-wider block">Batch Incharge</span>
+          <span className="font-black text-amber-800 dark:text-amber-400 truncate block mt-0.5">
             {inchargeMentorName || data?.student?.inchargeMentorName || "Not Assigned"}
           </span>
         </div>

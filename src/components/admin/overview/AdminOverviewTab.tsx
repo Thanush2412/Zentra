@@ -321,10 +321,10 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         {/* Card 3: Active Mentors */}
         <div
           onClick={() => onNavigateTab("mentors")}
-          className="relative bg-white rounded-2xl p-5 shadow-card border border-slate-100 overflow-hidden flex flex-col justify-between hover:border-purple-200 hover:shadow-card-lg transition-all cursor-pointer group"
+          className="relative bg-white rounded-2xl p-5 shadow-card border border-slate-100 overflow-hidden flex flex-col justify-between hover:border-amber-200 hover:shadow-card-lg transition-all cursor-pointer group"
         >
           <div className="flex items-start justify-between">
-            <div className="h-11 w-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shadow-xs">
+            <div className="h-11 w-11 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center shadow-xs">
               <UserCheck className="h-5 w-5" />
             </div>
             <span className="inline-flex items-center text-[11px] font-bold text-slate-500">

@@ -249,8 +249,8 @@ export default function LndFilterBar({
             <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
             Confirmed Booked
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/70 dark:border-purple-800/50">
-            <span className="h-2 w-2 rounded-full bg-purple-500 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 dark:bg-zinc-900/40 dark:text-amber-400 border border-amber-200/70 dark:border-zinc-800/50">
+            <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
             Training Window
           </span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">

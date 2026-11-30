@@ -264,7 +264,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
                 }}
               />
             ) : (
-              <div className="h-full w-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-black text-xs uppercase">
+              <div className="h-full w-full bg-gradient-to-br from-amber-500 to-amber-500 flex items-center justify-center text-white font-black text-xs uppercase">
                 {collegeName?.slice(0, 2) || "CL"}
               </div>
             )}
@@ -288,7 +288,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
       </div>
 
       {/* ── 6-STAGE APPROVAL WORKFLOW STRIP (Live from Supabase report_approvals) ── */}
-      <div className="p-4 bg-gradient-to-r from-slate-50 to-indigo-50/40 border border-slate-200 rounded-2xl space-y-3">
+      <div className="p-4 bg-gradient-to-r from-slate-50 to-amber-500/40 border border-slate-200 rounded-2xl space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-amber-500" />
@@ -336,7 +336,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
                     : isCurrent
                     ? isRejected
                       ? "bg-rose-50 border-rose-200 text-rose-900 ring-2 ring-rose-300"
-                      : "bg-white border-indigo-300 text-zinc-900 ring-2 ring-indigo-200 shadow-xs"
+                      : "bg-white border-amber-200 text-zinc-900 ring-2 ring-amber-200 shadow-xs"
                     : "bg-slate-100/60 border-slate-200 text-slate-400"
                 }`}
               >
@@ -467,7 +467,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
           type="button"
           onClick={handleDownload}
           disabled={downloading || !batches || batches.length === 0}
-          className="px-5 py-2 rounded-lg bg-gradient-to-r from-[#4F46E5] to-violet-600 hover:from-violet-600 hover:to-violet-700 text-white text-xs font-black shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-2"
+          className="px-5 py-2 rounded-lg bg-gradient-to-r from-[#4F46E5] to-amber-500 hover:from-amber-500 hover:to-zinc-900 text-white text-xs font-black shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-2"
         >
           {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           {downloading ? "Generating Deck…" : "Download PPTX Report"}
@@ -553,10 +553,10 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
             </div>
 
             <div className="p-4 rounded-2xl border border-slate-100 bg-white shadow-card space-y-1">
-              <span className="text-[10px] font-black uppercase text-purple-600 tracking-wider flex items-center gap-1.5">
-                <GraduationCap className="h-3.5 w-3.5 text-purple-500" /> Academic Tracker
+              <span className="text-[10px] font-black uppercase text-amber-700 tracking-wider flex items-center gap-1.5">
+                <GraduationCap className="h-3.5 w-3.5 text-amber-700" /> Academic Tracker
               </span>
-              <div className="text-2xl font-black text-purple-700">
+              <div className="text-2xl font-black text-amber-800">
                 {reportSummary?.academicTracker?.syllabusCompletionPct ?? 88}%
               </div>
               <p className="text-[10px] text-slate-500 font-medium">
@@ -599,7 +599,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
                       <tr key={d.department} className="hover:bg-slate-50/60 transition-colors">
                         <td className="p-3 font-bold text-slate-800">{d.department}</td>
                         <td className="p-3 text-center font-black text-amber-500">{d.firstYear}</td>
-                        <td className="p-3 text-center font-black text-violet-600">{d.secondYear}</td>
+                        <td className="p-3 text-center font-black text-amber-700">{d.secondYear}</td>
                         <td className="p-3 text-center font-black text-slate-900">{d.total}</td>
                         <td className="p-3 text-slate-500">
                           <div className="flex flex-wrap gap-1">
@@ -719,7 +719,7 @@ export function SkillReportPanel({ collegeId, collegeName }: { collegeId: string
           </div>
 
           {/* 4. Next Month Target */}
-          <div className="p-5 rounded-2xl border border-amber-200 bg-gradient-to-r from-indigo-50/30 to-violet-50/30 space-y-3 shadow-card">
+          <div className="p-5 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-500/30 to-amber-500/30 space-y-3 shadow-card">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <h4 className="text-xs font-black uppercase tracking-wider text-zinc-900 flex items-center gap-2">
                 <Target className="h-4 w-4 text-amber-500" />

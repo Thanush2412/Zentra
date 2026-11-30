@@ -1294,12 +1294,12 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
       case "scheduled":
         return <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><CheckCircle className="h-3 w-3 shrink-0" /> Confirmed</span>;
       case "completed":
-        return <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-indigo-950/20 dark:text-amber-400 dark:border-indigo-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><Award className="h-3 w-3 shrink-0" /> Completed</span>;
+        return <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-zinc-900/20 dark:text-amber-400 dark:border-zinc-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><Award className="h-3 w-3 shrink-0" /> Completed</span>;
       case "reallocation_required":
         return <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><AlertTriangle className="h-3 w-3 shrink-0" /> On Hold (Awaiting Mentor Reschedule)</span>;
       case "pending":
       case "pending_sme":
-        return <span className="px-2.5 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200 dark:bg-violet-950/20 dark:text-violet-400 dark:border-violet-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><Clock className="h-3 w-3 shrink-0" /> Pending Approval</span>;
+        return <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 dark:bg-zinc-900/20 dark:text-amber-400 dark:border-zinc-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><Clock className="h-3 w-3 shrink-0" /> Pending Approval</span>;
       case "not_conducted":
         return <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 text-[10px] font-black uppercase tracking-wider flex items-center gap-1"><AlertCircle className="h-3 w-3 shrink-0" /> Not Conducted</span>;
       default:
@@ -1312,7 +1312,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
 
       {/* ── 5 SME Sidebar Items Navigation ── */}
       <aside ref={sidebarRef} className={`hidden md:flex shrink-0 flex-col justify-between sticky top-6 z-30 floating-sidebar transition-all duration-300 ${isCollapsed ? "w-20 p-3" : "w-64 p-5"}`}>
-        <div className="flex flex-col flex-1 overflow-y-auto">
+        <div className="flex flex-col flex-1 min-h-0 overflow-y-auto pr-0.5">
           {/* Sidebar Header */}
           {!isCollapsed ? (
             <div className="mb-5 pb-4 border-b border-slate-200/60 dark:border-slate-800">
@@ -1342,7 +1342,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   title={isCollapsed ? item.label : undefined}
                   className={`w-full flex items-center transition-all duration-150 cursor-pointer rounded-xl font-bold ${isCollapsed ? "justify-center px-0 py-3" : "justify-between px-3.5 py-2.5 text-xs"
                     } ${isActive
-                      ? "bg-zinc-900 text-white shadow-xs border border-white/10 dark:bg-zinc-900 dark:text-white"
+                      ? "sidebar-active-item bg-zinc-900 text-white shadow-xs border border-white/10 dark:bg-zinc-900 dark:text-white"
                       : "text-slate-600 hover:text-slate-900 hover:bg-zinc-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/5"
                     }`}
                 >
@@ -1449,7 +1449,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                   <Card
                     label="Pending Requests"
                     value={pendingInboundRequests.length}
-                    icon={<Clock className="h-4 w-4 text-violet-600" />}
+                    icon={<Clock className="h-4 w-4 text-amber-700" />}
                   />
                 </div>
                 <div onClick={() => handleTabChange("reallocation")} className="cursor-pointer hover:scale-[1.02] transition-transform">
@@ -1472,7 +1472,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
               <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-card space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
+                    <div className="p-2 rounded-xl bg-amber-50 dark:bg-zinc-900/40 text-amber-700 dark:text-amber-400">
                       <Target className="h-4 w-4" />
                     </div>
                     <div>
@@ -1880,7 +1880,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     onClick={() => setEvalCriteriaSubTab("rubric")}
                     className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
                       evalCriteriaSubTab === "rubric"
-                        ? "bg-indigo-600 text-white shadow-xs"
+                        ? "bg-zinc-900 text-white shadow-xs"
                         : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
@@ -1892,7 +1892,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     onClick={() => setEvalCriteriaSubTab("compliance")}
                     className={`px-4 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
                       evalCriteriaSubTab === "compliance"
-                        ? "bg-indigo-600 text-white shadow-xs"
+                        ? "bg-zinc-900 text-white shadow-xs"
                         : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
@@ -1934,12 +1934,12 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     </div>
 
                     {/* Summary Bar */}
-                    <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-2.5 bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 rounded-xl text-xs font-bold">
+                    <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-2.5 bg-amber-50/50 dark:bg-zinc-900/20 border border-amber-200 dark:border-zinc-800/40 rounded-xl text-xs font-bold">
                       <span className="text-slate-700 dark:text-slate-300">
                         Total Criteria: <strong>{criteriaList.length}</strong>{" "}
                         <span className="text-[10px] font-semibold text-slate-500">(max {MAX_CRITERION_MARKS} marks each; scaled to /5 threshold)</span>
                       </span>
-                      <span className="text-indigo-600 dark:text-indigo-400 font-extrabold">
+                      <span className="text-amber-700 dark:text-amber-400 font-extrabold">
                         Cumulative Scale: {totalMaxMarks} Marks (Normalized: 5.00 / 5)
                       </span>
                     </div>
@@ -1952,7 +1952,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                             <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block truncate">{crit.label}</span>
                             <span className="text-[10px] text-slate-400 font-semibold">Weightage: Max {crit.max} marks</span>
                           </div>
-                          <span className="px-2.5 py-1 text-[10px] font-black rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                          <span className="px-2.5 py-1 text-[10px] font-black rounded-lg bg-amber-50 dark:bg-zinc-900/40 text-amber-800 dark:text-amber-400 border border-amber-200 dark:border-zinc-800">
                             Max {crit.max}
                           </span>
                         </div>
@@ -1990,14 +1990,14 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     label: "Skill Approvals",
                     subtitle: "Verify & approve student coding milestones",
                     icon: GraduationCap,
-                    bg: "bg-amber-50 text-amber-500 dark:bg-indigo-950/40 dark:text-amber-400"
+                    bg: "bg-amber-50 text-amber-500 dark:bg-zinc-900/40 dark:text-amber-400"
                   },
                   {
                     id: "eval_criteria",
                     label: "Evaluation Criteria",
                     subtitle: "Rubrics, scoring parameters & checklist",
                     icon: SlidersHorizontal,
-                    bg: "bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400"
+                    bg: "bg-amber-50 text-amber-700 dark:bg-zinc-900/40 dark:text-amber-400"
                   },
                   {
                     id: "leaves",
@@ -2120,7 +2120,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className="text-[10px] font-black uppercase text-slate-400">Legend:</span>
                       <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-md text-[10px] font-bold">Free L&D Slot</span>
-                      <span className="px-2.5 py-1 bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300 border border-violet-200 dark:border-violet-800 rounded-md text-[10px] font-bold">Training / Workshop Time</span>
+                      <span className="px-2.5 py-1 bg-amber-50 text-amber-800 dark:bg-zinc-900/40 dark:text-amber-400 border border-amber-200 dark:border-zinc-800 rounded-md text-[10px] font-bold">Training / Workshop Time</span>
                       <span className="px-2.5 py-1 bg-pink-100 text-pink-800 dark:bg-pink-950/40 dark:text-pink-300 border border-pink-200 dark:border-pink-800 rounded-md text-[10px] font-bold">Confirmed L&D (Booked)</span>
                       <span className="px-2.5 py-1 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-md text-[10px] font-bold">Class / Duty</span>
                       <span className="px-2.5 py-1 bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-md text-[10px] font-bold">Leave</span>
@@ -2194,7 +2194,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                               } else if (matchingWin && (matchingWin.slot_type === "training" || matchingWin.slotType === "training")) {
                                 return (
                                   <td key={w.dateStr} className="p-2">
-                                    <span className="px-2.5 py-1.5 bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-300 border border-violet-200 dark:border-violet-800 rounded-lg text-[10px] font-bold block">
+                                    <span className="px-2.5 py-1.5 bg-amber-50 text-amber-800 dark:bg-zinc-900/30 dark:text-amber-400 border border-amber-200 dark:border-zinc-800 rounded-lg text-[10px] font-bold block">
                                       Training Time
                                     </span>
                                   </td>
@@ -2441,7 +2441,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                     <div className={`p-2 rounded-xl ${
                       todaySmeLeave
                         ? "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300"
-                        : "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400"
+                        : "bg-amber-50 text-amber-700 dark:bg-zinc-900/40 dark:text-amber-400"
                     }`}>
                       <Calendar className="h-4 w-4" />
                     </div>
@@ -2623,7 +2623,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                   </span>
                                 ) : null}
                                 {m.matchedVia.includes("group_subject") ? (
-                                  <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/30 dark:text-indigo-300 text-[9px] font-black uppercase">
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 dark:bg-zinc-900/30 dark:text-amber-400 text-[9px] font-black uppercase">
                                     Assigned Group
                                   </span>
                                 ) : null}
@@ -2758,9 +2758,9 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         type="button"
                         disabled={submitting}
                         onClick={handleEscalateToLndFromSme}
-                        className="px-3 py-2 rounded-lg text-xs font-bold border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-3 py-2 rounded-lg text-xs font-bold border border-amber-200 dark:border-zinc-800 bg-amber-50 dark:bg-zinc-900/40 hover:bg-amber-50 text-amber-800 dark:text-amber-400 flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <LifeBuoy className="h-4 w-4 text-indigo-600" />
+                        <LifeBuoy className="h-4 w-4 text-amber-700" />
                         Need Help from L&D
                       </button>
                       <div className="flex gap-2">
@@ -2776,7 +2776,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                       {currentSwapRecommendations.timeSwaps.length > 0 ? (
                         currentSwapRecommendations.timeSwaps.map((cand, idx) => (
                           <div key={idx} onClick={() => setSelectedProposedTime(cand)}
-                            className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${selectedProposedTime?.dateStr === cand.dateStr && selectedProposedTime?.timeSlot === cand.timeSlot ? "border-amber-500 bg-amber-50/20 dark:bg-indigo-950/20" : "border-slate-200/80 dark:border-slate-800 hover:border-amber-400"}`}>
+                            className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${selectedProposedTime?.dateStr === cand.dateStr && selectedProposedTime?.timeSlot === cand.timeSlot ? "border-amber-500 bg-amber-50/20 dark:bg-zinc-900/20" : "border-slate-200/80 dark:border-slate-800 hover:border-amber-400"}`}>
                             <div className="flex-1">
                               <span className="text-xs font-bold text-slate-900 dark:text-white">{cand.dateStr}</span>
                               <span className="text-xs text-slate-500 block font-semibold">{cand.timeSlot}</span>
@@ -2800,9 +2800,9 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                         type="button"
                         disabled={submitting}
                         onClick={handleEscalateToLndFromSme}
-                        className="px-3 py-2 rounded-lg text-xs font-bold border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-3 py-2 rounded-lg text-xs font-bold border border-amber-200 dark:border-zinc-800 bg-amber-50 dark:bg-zinc-900/40 hover:bg-amber-50 text-amber-800 dark:text-amber-400 flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <LifeBuoy className="h-4 w-4 text-indigo-600" />
+                        <LifeBuoy className="h-4 w-4 text-amber-700" />
                         Need Help from L&D
                       </button>
                       <div className="flex gap-2">
@@ -2890,14 +2890,14 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                                 [crit.key]: clampCriterionScore(prev[crit.key] ?? 0, crit.max)
                               }))
                             }
-                            className="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white text-center focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            className="w-16 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-white text-center focus:outline-none focus:ring-2 focus:ring-amber-400"
                           />
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="flex justify-between items-center p-3 bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 rounded-xl text-xs font-bold">
+                  <div className="flex justify-between items-center p-3 bg-amber-50/40 dark:bg-zinc-900/20 border border-amber-200 dark:border-zinc-800/40 rounded-xl text-xs font-bold">
                     <span className="text-slate-800 dark:text-slate-200">Calculated Total Marks:</span>
                     <span className={`text-sm font-black ${marksOutOf5 >= 3.5 ? "text-emerald-600" : marksOutOf5 >= 2.5 ? "text-amber-600" : "text-rose-600"}`}>
                       {marksOutOf5} / 5 <span className="text-[11px] font-bold text-slate-500">({marks} / {totalMaxMarks} • {marksNormalized}%)</span>
@@ -3060,11 +3060,11 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                 <div className="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                      <Target className="h-3.5 w-3.5 text-indigo-500" />
+                      <Target className="h-3.5 w-3.5 text-amber-700" />
                       Rubric Criteria Breakdown
                     </span>
                     {breakdown ? (
-                      <span className="text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400">
+                      <span className="text-[10px] font-extrabold text-amber-700 dark:text-amber-400">
                         {breakdown.criteria.length} Criteria • {breakdown.totalScored} / {breakdown.totalMaxMarks} Marks ({breakdown.marksOutOf5} / 5)
                       </span>
                     ) : (
@@ -3313,7 +3313,7 @@ export function SMEDashboard({ activeTab: propTab, onTabChange }: SMEDashboardPr
                           key={idx}
                           className={`p-4 rounded-2xl border ${
                             win.slotType === "training"
-                              ? "bg-violet-50/60 dark:bg-violet-950/20 border-violet-200 dark:border-violet-800/80"
+                              ? "bg-amber-50/60 dark:bg-zinc-900/20 border-amber-200 dark:border-zinc-800/80"
                               : win.slotType === "other"
                                 ? "bg-amber-50/60 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/80"
                                 : "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/80"

@@ -425,8 +425,8 @@ export default function LndReallocateSmeModal({
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-0.5">
               Current Evaluator (SME)
             </span>
-            <span className="font-extrabold text-indigo-600 dark:text-indigo-400 flex items-center gap-1 truncate">
-              <span className="h-2 w-2 rounded-full bg-indigo-500 shrink-0" />
+            <span className="font-extrabold text-amber-700 dark:text-amber-400 flex items-center gap-1 truncate">
+              <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
               {sessionSmeName}
             </span>
           </div>
@@ -740,7 +740,7 @@ export default function LndReallocateSmeModal({
                                 <Clock className="h-3 w-3 text-slate-400" />
                                 {other.timeSlot}
                               </span>
-                              <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                              <span className="font-bold text-amber-700 dark:text-amber-400">
                                 SME: {other.smeName}
                               </span>
                             </div>

@@ -200,7 +200,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
         panelClassName="max-w-3xl my-auto w-full flex flex-col overflow-hidden rounded-2xl border border-slate-100/80 bg-white/95 backdrop-blur-xl shadow-card-lg animate-scaleUp p-0 space-y-0"
       >
         {/* Soft UI Header Skeleton */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 text-white relative shrink-0">
+        <div className="bg-gradient-to-r from-slate-900 via-zinc-900 to-slate-900 p-5 text-white relative shrink-0">
           <div className="absolute top-4 right-4">
             <button
               onClick={onClose}
@@ -317,7 +317,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
       panelClassName="max-w-3xl my-auto max-h-[92vh] w-full flex flex-col overflow-hidden rounded-2xl border border-slate-100/80 bg-white/95 backdrop-blur-xl shadow-card-lg animate-scaleUp p-0 space-y-0"
     >
         {/* Soft UI Executive Header Card */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 text-white relative shrink-0">
+        <div className="bg-gradient-to-r from-slate-900 via-zinc-900 to-slate-900 p-5 text-white relative shrink-0">
           <div className="absolute top-4 right-4 flex items-center gap-2">
             <button
               type="button"
@@ -354,7 +354,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
                   {stats.risk}
                 </span>
               </div>
-              <p className="text-xs font-bold text-indigo-200 mt-0.5">
+              <p className="text-xs font-bold text-amber-400 mt-0.5">
                 Roll: <span className="font-black text-white">{student.rollNumber}</span> • Reg: {student.registerNumber}
               </p>
               <p className="text-[11px] text-white/70 font-medium truncate mt-0.5 max-w-lg">
@@ -429,8 +429,8 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
                   <span className="font-extrabold text-slate-900 truncate block mt-0.5">{student.classGroup || "General Batch"}</span>
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <span className="text-[9.5px] font-black uppercase text-indigo-600 tracking-wider block">Batch Incharge</span>
-                  <span className="font-black text-indigo-700 truncate block mt-0.5">
+                  <span className="text-[9.5px] font-black uppercase text-amber-700 tracking-wider block">Batch Incharge</span>
+                  <span className="font-black text-amber-800 truncate block mt-0.5">
                     {student.inchargeMentorName || "Not Assigned"}
                   </span>
                 </div>
@@ -438,7 +438,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
 
               {/* Quick Coding Metrics Strip in Overview */}
               {codingStats && (
-                <div className="p-3.5 bg-gradient-to-r from-slate-900 to-indigo-950 rounded-2xl text-white flex items-center justify-between gap-3 shadow-md border border-slate-800">
+                <div className="p-3.5 bg-gradient-to-r from-slate-900 to-zinc-900 rounded-2xl text-white flex items-center justify-between gap-3 shadow-md border border-slate-800">
                   <div className="flex items-center gap-3">
                     <div className="h-9 w-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-black text-xs shrink-0">
                       &lt;/&gt;
@@ -544,7 +544,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
                       <TableHead className="py-2.5 px-2 text-center">Total</TableHead>
                       <TableHead className="py-2.5 px-2 text-center text-emerald-700">Present</TableHead>
                       <TableHead className="py-2.5 px-2 text-center text-rose-700">Absent</TableHead>
-                      <TableHead className="py-2.5 px-2 text-center text-purple-700">OD</TableHead>
+                      <TableHead className="py-2.5 px-2 text-center text-amber-800">OD</TableHead>
                       <TableHead className="py-2.5 px-3 text-right text-amber-500">%</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -555,7 +555,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
                         <TableCell className="py-2.5 px-2 text-center font-bold text-slate-600">{s.totalPeriods}</TableCell>
                         <TableCell className="py-2.5 px-2 text-center text-emerald-600 font-black">{s.presentPeriods}</TableCell>
                         <TableCell className="py-2.5 px-2 text-center text-rose-500 font-bold">{s.absentPeriods}</TableCell>
-                        <TableCell className="py-2.5 px-2 text-center text-purple-600 font-bold">{s.odPeriods}</TableCell>
+                        <TableCell className="py-2.5 px-2 text-center text-amber-700 font-bold">{s.odPeriods}</TableCell>
                         <TableCell className="py-2.5 px-3 text-right font-black text-amber-500">{s.attendancePct}%</TableCell>
                       </TableRow>
                     ))}
@@ -613,7 +613,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
                         ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                         : rec.status === "absent"
                         ? "bg-rose-50 text-rose-800 border-rose-200"
-                        : "bg-purple-50 text-purple-800 border-purple-200"
+                        : "bg-amber-50 text-amber-800 border-amber-200"
                     }`}>
                       {rec.status?.toUpperCase()}
                     </span>
@@ -665,7 +665,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
                                   ? "bg-slate-100 text-slate-800 border-slate-300"
                                   : ach.badge === "Paper Published" || ach.badge === "Certification"
                                     ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                                    : "bg-amber-100 text-amber-800 border-indigo-300"
+                                    : "bg-amber-100 text-amber-800 border-amber-200"
                             }`}
                           >
                             {ach.badge || "Accolade"}
@@ -924,7 +924,7 @@ export const Student360: React.FC<Student360Props> = ({ studentId, collegeId, on
 
           <button
             onClick={onClose}
-            className="px-6 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-indigo-500/20 cursor-pointer active:scale-95"
+            className="px-6 py-2 bg-gradient-to-r from-amber-500 to-zinc-900 hover:from-amber-500 hover:to-amber-500 text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-indigo-500/20 cursor-pointer active:scale-95"
           >
             Close
           </button>

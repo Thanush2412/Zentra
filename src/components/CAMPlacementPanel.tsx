@@ -305,10 +305,10 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
           <p className="text-xl font-black text-slate-900 mt-1">{summary.totalStudents}</p>
           <span className="text-[10px] text-slate-500 font-bold">{summary.activeParticipants} Active in Drives</span>
         </div>
-        <div className="p-4 rounded-xl bg-purple-50/60 border border-purple-200">
-          <span className="text-[10px] font-extrabold uppercase text-purple-700 tracking-wider">Placed Students</span>
-          <p className="text-xl font-black text-purple-700 mt-1">{summary.uniquePlacedCount}</p>
-          <span className="text-[10px] text-purple-600 font-bold">{summary.placementRate}% Placement Rate</span>
+        <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200">
+          <span className="text-[10px] font-extrabold uppercase text-amber-800 tracking-wider">Placed Students</span>
+          <p className="text-xl font-black text-amber-800 mt-1">{summary.uniquePlacedCount}</p>
+          <span className="text-[10px] text-amber-700 font-bold">{summary.placementRate}% Placement Rate</span>
         </div>
         <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200">
           <span className="text-[10px] font-extrabold uppercase text-emerald-700 tracking-wider">Zero Backlogs (Eligible)</span>
@@ -577,7 +577,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
                       </TableCell>
                       <TableCell className="p-3 text-center">
                         {hasOffers ? (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-purple-100 text-purple-800 border border-purple-200">
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
                             {s.offers.length} Offer{s.offers.length > 1 ? "s" : ""}
                           </span>
                         ) : (
@@ -589,7 +589,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
                           <span
                             className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase ${
                               hasOffers
-                                ? "bg-purple-100 text-purple-800 border border-purple-200"
+                                ? "bg-amber-50 text-amber-800 border border-amber-200"
                                 : hasArrears
                                 ? "bg-amber-100 text-amber-800 border border-amber-200"
                                 : "bg-amber-50 text-amber-700 border border-amber-200/80"
@@ -688,7 +688,7 @@ export const CAMPlacementPanel: React.FC<CAMPlacementPanelProps> = ({
               </div>
               <div className="text-center">
                 <span className="text-[10px] font-black uppercase text-slate-400">Offers</span>
-                <p className="text-xl font-black text-purple-700 mt-0.5">
+                <p className="text-xl font-black text-amber-800 mt-0.5">
                   {selectedStudentForModal.offers?.length || 0}
                 </p>
               </div>

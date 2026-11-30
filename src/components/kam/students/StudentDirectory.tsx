@@ -319,7 +319,7 @@ export const StudentDirectory: React.FC<StudentDirectoryProps> = ({
                     <TableCell className="text-slate-600 text-[11px]">
                       <div>{st.classGroup}</div>
                       {st.inchargeMentorName && (
-                        <div className="text-[10px] font-bold text-indigo-600 mt-0.5">
+                        <div className="text-[10px] font-bold text-amber-700 mt-0.5">
                           Incharge: {st.inchargeMentorName}
                         </div>
                       )}
