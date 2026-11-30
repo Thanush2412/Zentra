@@ -16,10 +16,12 @@ import {
   Sparkles,
   Layers,
   FileText,
-  UserCheck
+  UserCheck,
+  Users
 } from "lucide-react";
 import { apiFetch } from "@/lib/apiFetch";
 import { useToast } from "@/context/ToastContext";
+import { StudentDirectoryModal } from "./StudentDirectoryModal";
 
 interface StudentLogStudioProps {
   mentorId: string;
@@ -56,6 +58,7 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
   const [studentSearch, setStudentSearch] = useState<string>("");
   const [activeCategory, setActiveCategory] = useState<LogCategory>("achievement");
+  const [isStudentDirectoryOpen, setIsStudentDirectoryOpen] = useState<boolean>(false);
 
   // Auto-select first class group if available
   useEffect(() => {
@@ -222,7 +225,18 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
             Log student achievements, assessment marks, placement readiness, or complaints for your course batches.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setIsStudentDirectoryOpen(true)}
+            className="px-4 py-2 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-2 shadow-md transition-all hover:scale-102 cursor-pointer"
+          >
+            <Users className="w-4 h-4" />
+            <span>View All Students (360° Directory)</span>
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-950 text-amber-300 font-mono">
+              {students.length}
+            </span>
+          </button>
           <div className="bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10 text-xs font-bold">
             <span className="text-amber-300 font-black">{recentLogs.length}</span> Total Logs Recorded
           </div>
@@ -611,6 +625,23 @@ export const StudentLogStudio: React.FC<StudentLogStudioProps> = ({
           </div>
         )}
       </div>
+
+      {/* Student 360 Directory & Profile Modal */}
+      <StudentDirectoryModal
+        isOpen={isStudentDirectoryOpen}
+        onClose={() => setIsStudentDirectoryOpen(false)}
+        students={students}
+        mentorClassGroups={mentorClassGroups}
+        collegeId={collegeId}
+        mentorId={mentorId}
+        mentorName={mentorName}
+        onSelectStudentForLog={(s) => {
+          setSelectedStudentId(s.id);
+          if (s.classGroup || s.classgroup) {
+            setSelectedClassGroup(s.classGroup || s.classgroup);
+          }
+        }}
+      />
     </div>
   );
 };
