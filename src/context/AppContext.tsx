@@ -1090,6 +1090,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const data = await apiFetch(`/api/data?role=${role}&userId=${encodeURIComponent(userId)}${colParam}${limitParam}${daysParam}${rangeParam}${deptParam}${semParam}${secParam}&fields=attendance`);
       if (sessionUserRef.current === sessionUser && data.success && data.studentAttendance) {
         setStudentAttendance(parseAttendancePayload(data));
+        setCappedSections(prev => data.truncated
+          ? (prev.includes("studentAttendance") ? prev : [...prev, "studentAttendance"])
+          : prev.filter(s => s !== "studentAttendance")
+        );
       }
     } catch (e) {
       console.error("Error refreshing attendance:", e);

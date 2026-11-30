@@ -167,13 +167,6 @@ export async function GET(request: Request) {
     const fullDateThreshold = getInstitutionDateStrOffset(-attendanceWindowDays);
     const mentorDateThreshold = getInstitutionDateStrOffset(-Math.min(attendanceWindowDays, 30));
 
-    // Dynamic tight limits per query (honors client-requested limit if specified)
-    // Bounded to prevent V8 OOM on 512MB Render instances when initial + fields=attendance fire in parallel
-    const clientAttLimit = parseInt(searchParams.get("attendanceLimit") || searchParams.get("limit") || "", 10);
-    const ATTENDANCE_LIMIT = Number.isFinite(clientAttLimit) && clientAttLimit > 0
-      ? Math.min(clientAttLimit, 100000)
-      : (role === "student" ? 1500 : role === "mentor" ? 3000 : (fields === "attendance" ? 80000 : 15000));
-
     // Optional explicit date range & department/semester/section filters for fast surgical attendance queries
     const rawStartDate = searchParams.get("startDate") || "";
     const rawEndDate = searchParams.get("endDate") || "";
@@ -181,6 +174,15 @@ export async function GET(request: Request) {
     const filterDept = (searchParams.get("department") || "").trim();
     const filterSem = (searchParams.get("semester") || "").trim();
     const filterSec = (searchParams.get("section") || "").trim();
+    const hasSurgicalAttFilter = hasDateRange || (filterDept && filterDept !== "all") || (filterSem && filterSem !== "all") || (filterSec && filterSec !== "all");
+
+    // Dynamic tight limits per query (honors client-requested limit if specified)
+    // Initial /api/data keeps attendance lightweight (5,000 rows) for instant login/dashboard load;
+    // Attendance Monitoring lazy-loads the exact filtered range/cohort via fields=attendance.
+    const clientAttLimit = parseInt(searchParams.get("attendanceLimit") || searchParams.get("limit") || "", 10);
+    const ATTENDANCE_LIMIT = Number.isFinite(clientAttLimit) && clientAttLimit > 0
+      ? Math.min(clientAttLimit, 150000)
+      : (role === "student" ? 1500 : role === "mentor" ? 3000 : (fields === "attendance" ? (hasSurgicalAttFilter ? 150000 : 80000) : 5000));
 
     // ── FAST PATH: attendance-only re-fetch (used after bulk import / mentor mark / date+dept filter) ──
     if (fields === "attendance") {
@@ -229,7 +231,8 @@ export async function GET(request: Request) {
         success: true,
         studentAttendance: compactAttendance(att),
         studentAttendanceFormat: "compact",
-        attendanceLimit: ATTENDANCE_LIMIT
+        attendanceLimit: ATTENDANCE_LIMIT,
+        truncated: att.length >= ATTENDANCE_LIMIT
       });
     }
 
@@ -642,7 +645,8 @@ export async function GET(request: Request) {
     truncated(slots, capFor("slots"), "slots");
     truncated(students, capFor("students"), "students");
     truncated(mentors, capFor("mentors"), "mentors");
-    truncated(studentAttendance, ATTENDANCE_LIMIT, "studentAttendance");
+    // studentAttendance is lazy-loaded per date/course/semester/section in Attendance Monitoring;
+    // do not flag the initial lightweight 5,000-row slice as truncated.
     truncated(leaveRequests, 100, "leaveRequests");
     truncated(signupRequests, 40, "signupRequests");
     truncated(kamTasks, 50, "kamTasks");
