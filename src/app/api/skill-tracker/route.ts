@@ -60,7 +60,7 @@ export async function GET(request: Request) {
       clearanceQuery += " AND mentor_id = ?";
       clearanceParams.push(mentorId);
     }
-    if (collegeId) {
+    if (collegeId && collegeId !== "all") {
       clearanceQuery += " AND college_id = ?";
       clearanceParams.push(collegeId);
     }

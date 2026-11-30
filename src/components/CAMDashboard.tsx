@@ -9275,8 +9275,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [camAcadWeeklyDept, setCamAcadWeeklyDept] = useState<string>("");
   const [camAcadWeeklySem, setCamAcadWeeklySem] = useState<string>("");
   const [camAcadWeeklySubj, setCamAcadWeeklySubj] = useState<string>("");
-  const [camAcadWeeklyFrom, setCamAcadWeeklyFrom] = useState<string>(() => shiftDateStr(getLocalDateStr(), -7));
-  const [camAcadWeeklyTo, setCamAcadWeeklyTo] = useState<string>(() => getLocalDateStr());
+  const [camAcadWeeklyWeek, setCamAcadWeeklyWeek] = useState<string>("1");
+  const [camAcadWeeklyFrom, setCamAcadWeeklyFrom] = useState<string>("");
+  const [camAcadWeeklyTo, setCamAcadWeeklyTo] = useState<string>("");
   // CM Demo Schedule (View-Only) states
   const [camDemoMentorFilter, setCamDemoMentorFilter] = useState<string>("all");
   const [camDemoFromDate, setCamDemoFromDate] = useState<string>(() => shiftDateStr(getLocalDateStr(), -7));
@@ -20956,7 +20957,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 (s.department && s.department.toLowerCase().trim() === activeDept.toLowerCase().trim() && (!s.semester || s.semester.toLowerCase().includes(activeSemester.toLowerCase().trim())));
             });
 
-            // The selected date range determines which weekly task (and marks week) is active.
+            // The selected week or date range determines which weekly task (and marks week) is active.
             const matchingTasks = (weeklyAcademicTasks || []).filter(
               t => (isSubjectNameMatch(t.subject, activeSubject) || t.subject.toLowerCase().trim() === activeSubject.toLowerCase().trim()) &&
                 (isCohortMatching(t.class_group, activeClassGroup, coursesList, subjectsList) ||
@@ -20964,12 +20965,16 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   activeClassGroup.toLowerCase().includes(t.class_group.toLowerCase().trim()))
             );
             const currentWeeklyTask = matchingTasks.find(t => {
+              if (camAcadWeeklyWeek && camAcadWeeklyWeek !== "all" && t.week_number === Number(camAcadWeeklyWeek)) return true;
+              if (camAcadWeeklyWeek && camAcadWeeklyWeek !== "all") return false;
               if (!t.task_date) return (!camAcadWeeklyFrom && !camAcadWeeklyTo);
               if (camAcadWeeklyFrom && t.task_date < camAcadWeeklyFrom) return false;
               if (camAcadWeeklyTo && t.task_date > camAcadWeeklyTo) return false;
               return true;
-            }) ?? ((!camAcadWeeklyFrom && !camAcadWeeklyTo) ? matchingTasks[0] : undefined);
-            const activeWeek = currentWeeklyTask?.week_number ?? null;
+            }) ?? (camAcadWeeklyWeek && camAcadWeeklyWeek !== "all"
+              ? matchingTasks.find(t => t.week_number === Number(camAcadWeeklyWeek))
+              : undefined) ?? matchingTasks[0];
+            const activeWeek = currentWeeklyTask?.week_number ?? (camAcadWeeklyWeek !== "all" && camAcadWeeklyWeek ? Number(camAcadWeeklyWeek) : (matchingTasks[0]?.week_number ?? 1));
 
             // Conduction logs filtered for CAM
             const campusMentors = mentors.filter(m => matchesCollege(m.college_id));
@@ -21096,7 +21101,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                 {camAcadSubTab === "weekly_tasks" && (
                   <div className="space-y-5">
                     {/* Cascading Filter Bar */}
-                    <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card grid grid-cols-2 sm:grid-cols-5 gap-4 items-end">
+                    <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-card grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
                       <div className="space-y-1.5">
                         <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Department</label>
                         <select
@@ -21139,6 +21144,21 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         >
                           {subjectOptions.map(s => <option key={s} value={s}>{s}</option>)}
                           {subjectOptions.length === 0 && <option value="">No academic subjects</option>}
+                        </select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider block">Academic Week</label>
+                        <select
+                          aria-label="Academic Week"
+                          value={camAcadWeeklyWeek}
+                          onChange={(e) => setCamAcadWeeklyWeek(e.target.value)}
+                          className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-white cursor-pointer"
+                        >
+                          <option value="all">All Weeks</option>
+                          {Array.from({ length: 15 }, (_, i) => i + 1).map(wk => (
+                            <option key={wk} value={String(wk)}>Week {wk}</option>
+                          ))}
                         </select>
                       </div>
 

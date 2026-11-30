@@ -20,9 +20,13 @@ export interface TopicProgress {
   conducted: boolean;
 }
 
-/** Lowercase-trim normalize a topic/subject string for comparison. */
+/** Lowercase-trim normalize a topic/subject string for comparison (unifying hyphens/underscores/spaces). */
 export function normalizeTopic(t?: string | null): string {
-  return (t || "").toLowerCase().trim();
+  return (t || "")
+    .toLowerCase()
+    .replace(/[-_]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Derive subject type: prefer explicit batch-creation type, fall back to keyword classifier. */
