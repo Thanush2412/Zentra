@@ -9095,20 +9095,6 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [attendanceStartDate, setAttendanceStartDate] = useState<string>(() => shiftDateStr(getLocalDateStr(), -7));
   const [attendanceEndDate, setAttendanceEndDate] = useState(() => getLocalDateStr());
   const [attendanceMonthFilter, setAttendanceMonthFilter] = useState("all");
-
-  // Auto-fetch exact date range + course/semester/section when Attendance Monitoring is active or filters change
-  useEffect(() => {
-    if (activeTab !== "monitoring") return;
-    if (!attendanceStartDate || !attendanceEndDate) return;
-    refreshAttendance(activeCollegeId !== "all" ? activeCollegeId : undefined, {
-      startDate: attendanceStartDate,
-      endDate: attendanceEndDate,
-      department: studentDeptFilter,
-      semester: studentAttSemFilter,
-      section: studentSecFilter,
-      limit: 80000
-    });
-  }, [activeTab, attendanceStartDate, attendanceEndDate, studentDeptFilter, studentAttSemFilter, studentSecFilter, activeCollegeId]);
   const [showAttendanceTemplateModal, setShowAttendanceTemplateModal] = useState(false);
   const [templateModalCollegeId, setTemplateModalCollegeId] = useState<string>(activeCollegeId || "all");
   const [templateModalCohort, setTemplateModalCohort] = useState<string>("all");
@@ -11074,6 +11060,20 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [studentAttSemFilter, setStudentAttSemFilter] = useState("all");
   const [studentSecFilter, setStudentSecFilter] = useState("all");
   const [studentBatchFilter, setStudentBatchFilter] = useState("all");
+
+  // Auto-fetch exact date range + course/semester/section when Attendance Monitoring is active or filters change
+  useEffect(() => {
+    if (activeTab !== "monitoring") return;
+    if (!attendanceStartDate || !attendanceEndDate) return;
+    refreshAttendance(activeCollegeId !== "all" ? activeCollegeId : undefined, {
+      startDate: attendanceStartDate,
+      endDate: attendanceEndDate,
+      department: studentDeptFilter,
+      semester: studentAttSemFilter,
+      section: studentSecFilter,
+      limit: 80000
+    });
+  }, [activeTab, attendanceStartDate, attendanceEndDate, studentDeptFilter, studentAttSemFilter, studentSecFilter, activeCollegeId]);
   const [studentAttendanceFilter, setStudentAttendanceFilter] = useState("all");
   const [attendancePage, setAttendancePage] = useState(1);
   const [attendancePageSize, setAttendancePageSize] = useState(50);
