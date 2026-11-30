@@ -168,10 +168,11 @@ export async function GET(request: Request) {
     const mentorDateThreshold = getInstitutionDateStrOffset(-Math.min(attendanceWindowDays, 30));
 
     // Dynamic tight limits per query (honors client-requested limit if specified)
+    // Bounded to prevent V8 OOM on 512MB Render instances when initial + fields=attendance fire in parallel
     const clientAttLimit = parseInt(searchParams.get("attendanceLimit") || searchParams.get("limit") || "", 10);
     const ATTENDANCE_LIMIT = Number.isFinite(clientAttLimit) && clientAttLimit > 0
-      ? Math.min(clientAttLimit, 300000)
-      : (role === "student" ? 1500 : role === "mentor" ? 5000 : 250000);
+      ? Math.min(clientAttLimit, 80000)
+      : (role === "student" ? 1500 : role === "mentor" ? 3000 : (fields === "attendance" ? 60000 : 35000));
 
     // ── FAST PATH: attendance-only re-fetch (used after bulk import / mentor mark) ──
     if (fields === "attendance") {
