@@ -55,7 +55,7 @@ import {
   AreaChart, Area, CartesianGrid, ReferenceLine
 } from "recharts";
 import dynamic from "next/dynamic";
-import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse } from "../lib/utils";
+import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort } from "../lib/utils";
 import { ECAMPUS_LOGO_BASE64 } from "../lib/brandLogoBase64";
 import { isSuperAdminSession } from "@/lib/superadmin";
 import { parseSubjectInput } from "@/lib/subjectParser";
@@ -20951,10 +20951,28 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             const activeClassGroup = `${activeDept} - ${activeSemester}`;
 
             // Unified student matcher for selected course and semester
+            const selectedSemNum = parseInt((activeSemester || "").replace(/\D/g, "") || "0", 10);
+            const selectedYear = Math.max(1, Math.ceil(selectedSemNum / 2));
+
             const cohortStudents = students.filter(s => {
               if (s.college_id && activeCollegeId && s.college_id !== activeCollegeId) return false;
-              return isCohortMatching(s.classGroup, activeClassGroup, coursesList, subjectsList) ||
-                (s.department && s.department.toLowerCase().trim() === activeDept.toLowerCase().trim() && (!s.semester || s.semester.toLowerCase().includes(activeSemester.toLowerCase().trim())));
+              if (isCohortMatching(s.classGroup, activeClassGroup, coursesList, subjectsList)) return true;
+
+              const sDept = (s.department || "").toLowerCase().trim();
+              const aDept = activeDept.toLowerCase().trim();
+              const deptMatch = sDept === aDept || sDept.includes(aDept) || aDept.includes(sDept) ||
+                (s.classGroup && s.classGroup.toLowerCase().includes(aDept));
+              if (!deptMatch) return false;
+
+              // Check if student belongs to the matching semester or the corresponding year
+              const sSemNum = parseInt((s.semester || "").replace(/\D/g, "") || "0", 10);
+              if (sSemNum === selectedSemNum) return true;
+
+              const sParsed = parseCohort(s.classGroup);
+              if (sParsed.semester === selectedSemNum) return true;
+              if (sParsed.year && sParsed.year === selectedYear) return true;
+
+              return false;
             });
 
             // The selected week or date range determines which weekly task (and marks week) is active.
@@ -20962,7 +20980,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               t => (isSubjectNameMatch(t.subject, activeSubject) || t.subject.toLowerCase().trim() === activeSubject.toLowerCase().trim()) &&
                 (isCohortMatching(t.class_group, activeClassGroup, coursesList, subjectsList) ||
                   t.class_group.toLowerCase().includes(activeDept.toLowerCase().trim()) ||
-                  activeClassGroup.toLowerCase().includes(t.class_group.toLowerCase().trim()))
+                  activeClassGroup.toLowerCase().includes(t.class_group.toLowerCase().trim()) ||
+                  (selectedYear === parseCohort(t.class_group).year && (t.class_group.toLowerCase().includes(activeDept.toLowerCase().trim()) || activeDept.toLowerCase().includes(parseCohort(t.class_group).courseName.toLowerCase()))))
             );
             const currentWeeklyTask = matchingTasks.find(t => {
               if (camAcadWeeklyWeek && camAcadWeeklyWeek !== "all" && t.week_number === Number(camAcadWeeklyWeek)) return true;

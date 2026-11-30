@@ -217,6 +217,10 @@ export async function GET(request: Request) {
 
     for (const mId of mentorIds) {
       const mentorObj = mentors.find((m: any) => m.id === mId);
+      // Skip college faculty staff placeholders who do not submit skill development plans or SME clearances
+      if (mentorObj?.name && String(mentorObj.name).toLowerCase().startsWith("college faculty")) {
+        continue;
+      }
       const subjForMentor = new Set<string>();
 
       // 1. From plans
@@ -276,31 +280,8 @@ export async function GET(request: Request) {
           });
         }
 
-        // If no plans or clearances exist yet for this mentor's skill subject, provide a baseline Week 1 so the subject is visible on the tracker
-        if (weeks.length === 0) {
-          weeks.push({
-            week_number: 1,
-            task_number: 1,
-            topic_name: null,
-            topics: [],
-            topics_planned: 0,
-            topics_conducted: 0,
-            demo_status: null,
-            demo_marks: null,
-            demo_id: null,
-            verdict: "pending" as const,
-            score: null,
-            remarks: null,
-            verified_by: null,
-            verified_at: null,
-            weekly_plan_id: null,
-            plan_status: null,
-            submission_link: null,
-            submission_date: null,
-            deadline: null,
-            task_given_date: null
-          });
-        }
+        // If no plans or clearances exist for this mentor's skill subject, omit it rather than generating dummy placeholder rows
+        if (weeks.length === 0) continue;
 
         const mentorCollegeId = mentorObj?.college_id || collegeId;
         const resolvedCollegeName = (mentorCollegeId && collegeMap.get(mentorCollegeId)) || null;

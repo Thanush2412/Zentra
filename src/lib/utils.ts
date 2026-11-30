@@ -713,7 +713,7 @@ export function getDeptFromClassGroup(classGroup?: string): string {
   if (lower.includes("b. com(fintech)") || lower.includes("b.com(fintech)") || lower.includes("b. com (fintech)")) {
     return "B. Com(Fintech)";
   }
-  if (lower.includes("cs") && (lower.includes("ai") || lower.includes("artificial"))) {
+  if ((lower.includes("cs") || lower.includes("computer science")) && (lower.includes("ai") || lower.includes("artificial"))) {
     return "B.Sc. Computer Science with Artificial Intelligence";
   }
   if (lower.includes("ds") || lower.includes("data science")) {
