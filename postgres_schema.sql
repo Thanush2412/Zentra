@@ -1508,3 +1508,17 @@ ALTER TABLE student_exam_marks
   ADD CONSTRAINT student_exam_marks_student_id_fkey
   FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE;
 
+-- ── Cascade student ID updates across all child tables ─────────────────────────────────────
+ALTER TABLE fee_payments DROP CONSTRAINT IF EXISTS fee_payments_student_id_fkey;
+ALTER TABLE fee_payments ADD CONSTRAINT fee_payments_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE interview_evaluations DROP CONSTRAINT IF EXISTS interview_evaluations_student_id_fkey;
+ALTER TABLE interview_evaluations ADD CONSTRAINT interview_evaluations_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE leave_requests DROP CONSTRAINT IF EXISTS leave_requests_studentid_fkey;
+ALTER TABLE leave_requests ADD CONSTRAINT leave_requests_studentid_fkey FOREIGN KEY (studentid) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE student_attendance DROP CONSTRAINT IF EXISTS student_attendance_studentid_fkey;
+ALTER TABLE student_attendance ADD CONSTRAINT student_attendance_studentid_fkey FOREIGN KEY (studentid) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE student_fees DROP CONSTRAINT IF EXISTS student_fees_student_id_fkey;
+ALTER TABLE student_fees ADD CONSTRAINT student_fees_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE student_tracker DROP CONSTRAINT IF EXISTS student_tracker_student_id_fkey;
+ALTER TABLE student_tracker ADD CONSTRAINT student_tracker_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE ON UPDATE CASCADE;
+

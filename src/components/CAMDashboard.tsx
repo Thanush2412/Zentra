@@ -127,6 +127,7 @@ import {
 } from "lucide-react";
 import { CourseInfoButton } from "./CourseInfoModal";
 import { CourseModal } from "./CourseModal";
+import SemesterDateSettings from "./admin/SemesterDateSettings";
 
 
 
@@ -2309,7 +2310,7 @@ export const CAMCampusInsightPanel: React.FC<{
           records.push({
             id: student.id,
             name: student.name,
-            regNo: student.register_number || student.id,
+            regNo: student.roll_number || student.id,
             dept: student.department || "General",
             classGroup: student.classGroup || "General",
             conducted: att.total,
@@ -2526,7 +2527,7 @@ export const CAMCampusInsightPanel: React.FC<{
           id: `${student.id}_elig_${idx}`,
           studentId: student.id,
           name: student.name,
-          regNo: student.register_number || student.id,
+          regNo: student.roll_number || student.id,
           dept: student.department || "General",
           classGroup: student.classGroup || "General",
           conducted: att.total,
@@ -2718,7 +2719,7 @@ export const CAMCampusInsightPanel: React.FC<{
         list = studentAcademicTracker.map((entry, idx) => {
           const student = collegeStudents.find(s => s.id === entry.student_id || (entry.student_email && s.email === entry.student_email));
           const sName = student?.name || entry.student_email?.split("@")[0] || `Student #${idx + 1}`;
-          const regNo = student?.register_number || student?.id || `REG${1000 + idx}`;
+          const regNo = student?.roll_number || student?.id || `REG${1000 + idx}`;
           const qm = entry.quiz_marks ?? (entry.total_marks ? Math.round(entry.total_marks * 0.25) : 18);
           const am = entry.assessment_marks ?? (entry.total_marks ? Math.round(entry.total_marks * 0.5) : 38);
           const asgm = entry.assignment_marks ?? (entry.total_marks ? Math.round(entry.total_marks * 0.25) : 20);
@@ -2760,7 +2761,7 @@ export const CAMCampusInsightPanel: React.FC<{
             id: `perf_${student.id}_${sIdx}`,
             studentId: student.id,
             studentName: student.name,
-            regNo: student.register_number || student.id,
+            regNo: student.roll_number || student.id,
             classGroup: student.classGroup || "General",
             subject: sub.name,
             week: "CIA Assessment 1",
@@ -2886,7 +2887,7 @@ export const CAMCampusInsightPanel: React.FC<{
           id: `ews_${student.id}_${idx}`,
           studentId: student.id,
           name: student.name,
-          regNo: student.register_number || student.id,
+          regNo: student.roll_number || student.id,
           classGroup: student.classGroup || "General",
           dept: student.department || "General",
           attPct,
@@ -15809,6 +15810,19 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     readOnly={readOnly}
                   />
                 </div>
+
+                {(!isKAMView || isSuperAdminUser) && (
+                  <SemesterDateSettings
+                    collegeId={isSuperAdminUser
+                      ? (configCollegeId || (activeCollegeId !== "all" ? activeCollegeId : scopedColleges[0]?.id || ""))
+                      : (currentCAM?.college_id || activeCollegeId || "")}
+                    collegeName={colleges.find(college => college.id === (isSuperAdminUser
+                      ? (configCollegeId || (activeCollegeId !== "all" ? activeCollegeId : scopedColleges[0]?.id || ""))
+                      : (currentCAM?.college_id || activeCollegeId || "")))?.name || activeCollegeName}
+                    defaultAcademicYear={selectedYear}
+                    readOnly={readOnly}
+                  />
+                )}
 
               </div>
             </Panel>
