@@ -254,7 +254,7 @@ CREATE TABLE IF NOT EXISTS slots (
     college_id VARCHAR(255)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_slots_mentor_day_time_shift ON slots (mentorId, day, time, shift);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_slots_mentor_day_time_shift_sem ON slots (mentorId, day, time, shift, COALESCE(semester, ''));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_slots_room_day_time_shift_college ON slots (college_id, LOWER(location), day, time, shift);
 
 CREATE TABLE IF NOT EXISTS handover_requests (
@@ -1444,4 +1444,56 @@ CREATE TABLE IF NOT EXISTS device_reset_requests (
     resolved_by VARCHAR(128)
 );
 CREATE INDEX IF NOT EXISTS idx_device_reset_status ON device_reset_requests(status, created_at DESC);
+
+-- Additive Section & Semester columns (idempotent sync with production)
+ALTER TABLE students ADD COLUMN IF NOT EXISTS section TEXT;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS semester TEXT;
+ALTER TABLE slots ADD COLUMN IF NOT EXISTS section TEXT;
+ALTER TABLE slots ADD COLUMN IF NOT EXISTS semester TEXT;
+ALTER TABLE academic_tracker ADD COLUMN IF NOT EXISTS section TEXT;
+ALTER TABLE academic_tracker ADD COLUMN IF NOT EXISTS semester TEXT;
+ALTER TABLE weekly_academic_tasks ADD COLUMN IF NOT EXISTS section TEXT;
+ALTER TABLE weekly_academic_tasks ADD COLUMN IF NOT EXISTS semester TEXT;
+ALTER TABLE student_academic_tracker ADD COLUMN IF NOT EXISTS section TEXT;
+ALTER TABLE student_academic_tracker ADD COLUMN IF NOT EXISTS semester TEXT;
+ALTER TABLE weekly_tasks ADD COLUMN IF NOT EXISTS section TEXT;
+ALTER TABLE weekly_tasks ADD COLUMN IF NOT EXISTS semester TEXT;
+ALTER TABLE student_tracker ADD COLUMN IF NOT EXISTS section TEXT;
+ALTER TABLE student_tracker ADD COLUMN IF NOT EXISTS semester TEXT;
+
+-- Attendance date-range performance indexes
+CREATE INDEX IF NOT EXISTS idx_sa_datestr ON student_attendance(datestr DESC);
+CREATE INDEX IF NOT EXISTS idx_sa_student_datestr ON student_attendance(studentid, datestr DESC);
+
+-- Classroom observation snaps table (Supabase REST /api/audit/observations)
+CREATE TABLE IF NOT EXISTS public.classroom_snaps (
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    college TEXT NOT NULL,
+    manager_name TEXT,
+    class_name TEXT,
+    department TEXT,
+    subject TEXT,
+    course_name TEXT,
+    course_type TEXT,
+    teacher_name TEXT,
+    mentor_name TEXT,
+    notes TEXT,
+    comments TEXT,
+    observation_date TEXT,
+    photo_url TEXT,
+    photo_lat DOUBLE PRECISION,
+    photo_lng DOUBLE PRECISION,
+    photo_location_accuracy DOUBLE PRECISION,
+    photo_end_url TEXT,
+    rating_professionalism NUMERIC,
+    rating_class_handling NUMERIC,
+    rating_skill_development NUMERIC,
+    rating_student_engagement NUMERIC,
+    rating_tasks_followup NUMERIC,
+    rating_session_plan_adherence NUMERIC,
+    rating_study_material_sharing NUMERIC,
+    overall_rating NUMERIC,
+    satisfaction_status TEXT
+);
 
