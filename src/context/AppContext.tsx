@@ -584,7 +584,7 @@ interface AppContextProps {
   refreshData: (silent?: boolean, scope?: { role: Role; userId: string }, opts?: { light?: boolean }) => Promise<any>;
   /** Invalidate a change domain and notify every open tab/role to re-read. */
   notifyDataChanged: (domain: string) => void;
-  refreshAttendance: (collegeId?: string, options?: { limit?: number; days?: number }) => Promise<void>;
+  refreshAttendance: (collegeId?: string, options?: { limit?: number; days?: number; startDate?: string; endDate?: string }) => Promise<void>;
   refreshRequests: () => Promise<void>;
   students: Student[];
   studentAttendance: StudentAttendance[];
@@ -1071,7 +1071,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // ── Surgical attendance-only refresh — re-fetches only studentAttendance from DB ──
   // Use this after bulk import or when mentor-marked data needs to reflect in CAM view
-  const refreshAttendance = async (targetCollegeId?: string, options?: { limit?: number; days?: number }) => {
+  const refreshAttendance = async (targetCollegeId?: string, options?: { limit?: number; days?: number; startDate?: string; endDate?: string }) => {
     const sessionUser = sessionUserRef.current;
     if (!sessionUser || sessionUser.mustChangePassword) return;
     try {
@@ -1081,7 +1081,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const colParam = targetCollegeId ? `&college_id=${encodeURIComponent(targetCollegeId)}` : "";
       const limitParam = options?.limit ? `&attendanceLimit=${encodeURIComponent(options.limit)}` : "";
       const daysParam = options?.days ? `&attendanceDays=${encodeURIComponent(options.days)}` : "";
-      const data = await apiFetch(`/api/data?role=${role}&userId=${encodeURIComponent(userId)}${colParam}${limitParam}${daysParam}&fields=attendance`);
+      const rangeParam = (options?.startDate && options?.endDate)
+        ? `&startDate=${encodeURIComponent(options.startDate)}&endDate=${encodeURIComponent(options.endDate)}`
+        : "";
+      const data = await apiFetch(`/api/data?role=${role}&userId=${encodeURIComponent(userId)}${colParam}${limitParam}${daysParam}${rangeParam}&fields=attendance`);
       if (sessionUserRef.current === sessionUser && data.success && data.studentAttendance) {
         setStudentAttendance(parseAttendancePayload(data));
       }

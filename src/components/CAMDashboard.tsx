@@ -9095,6 +9095,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [attendanceStartDate, setAttendanceStartDate] = useState<string>(() => shiftDateStr(getLocalDateStr(), -7));
   const [attendanceEndDate, setAttendanceEndDate] = useState(() => getLocalDateStr());
   const [attendanceMonthFilter, setAttendanceMonthFilter] = useState("all");
+
+  // Auto-fetch exact date range when Attendance Monitoring is active or date range changes
+  useEffect(() => {
+    if (activeTab !== "monitoring") return;
+    if (!attendanceStartDate || !attendanceEndDate) return;
+    refreshAttendance(activeCollegeId !== "all" ? activeCollegeId : undefined, {
+      startDate: attendanceStartDate,
+      endDate: attendanceEndDate,
+      limit: 80000
+    });
+  }, [activeTab, attendanceStartDate, attendanceEndDate, activeCollegeId]);
   const [showAttendanceTemplateModal, setShowAttendanceTemplateModal] = useState(false);
   const [templateModalCollegeId, setTemplateModalCollegeId] = useState<string>(activeCollegeId || "all");
   const [templateModalCohort, setTemplateModalCohort] = useState<string>("all");
