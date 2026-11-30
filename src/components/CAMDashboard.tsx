@@ -11057,6 +11057,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [studentSearch, setStudentSearch] = useState("");
   const deferredStudentSearch = useDeferredValue(studentSearch);
   const [studentDeptFilter, setStudentDeptFilter] = useState("all");
+  const [studentAttSemFilter, setStudentAttSemFilter] = useState("all");
   const [studentSecFilter, setStudentSecFilter] = useState("all");
   const [studentBatchFilter, setStudentBatchFilter] = useState("all");
   const [studentAttendanceFilter, setStudentAttendanceFilter] = useState("all");
@@ -11385,12 +11386,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
         (s.roll_number && s.roll_number.toLowerCase().includes(q)) ||
         s.id.toLowerCase().includes(q);
       const matchesDept = studentDeptFilter === "all" || s.department === studentDeptFilter || isDeptSubjectMatch(s.department, studentDeptFilter);
+      const matchesSem = studentAttSemFilter === "all" || isSameSemester(s.semester, studentAttSemFilter) || `Semester ${parseCohort(s.classGroup).semester}` === studentAttSemFilter;
       const stSec = (parseCohort(s.classGroup).section || (s as any).section || "").toUpperCase();
       const matchesSec = studentSecFilter === "all" || stSec === studentSecFilter;
-      const matchesBatch = studentBatchFilter === "all" || s.classGroup === studentBatchFilter || isCohortMatch(s.classGroup, studentBatchFilter);
-      return matchesSearch && matchesDept && matchesSec && matchesBatch;
+      return matchesSearch && matchesDept && matchesSem && matchesSec;
     });
-  }, [collegeStudents, deferredStudentSearch, studentDeptFilter, studentSecFilter, studentBatchFilter]);
+  }, [collegeStudents, deferredStudentSearch, studentDeptFilter, studentAttSemFilter, studentSecFilter]);
 
   /** Dates that count toward compliance (holidays and non-working Sundays removed once) */
   const attMonitoringComplianceDates = useMemo(() => {
@@ -18701,8 +18702,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       )}
                     </div>
 
-                    {/* Department filter */}
-                    <select aria-label="Student department filter"
+                    {/* Course filter */}
+                    <select aria-label="Student course filter"
                       value={studentDeptFilter}
                       onChange={e => {
                         setStudentDeptFilter(e.target.value);
@@ -18710,17 +18711,40 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                       }}
                       className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
                     >
-                      <option value="all">All Departments</option>
+                      <option value="all">All Courses</option>
                       {studentDepts.map(d => (
                         <option key={d} value={d}>{d}</option>
                       ))}
                     </select>
 
-                    {/* Section filter — only shown when selected department has sections */}
+                    {/* Semester filter */}
+                    <select aria-label="Student semester filter"
+                      value={studentAttSemFilter}
+                      onChange={e => {
+                        setStudentAttSemFilter(e.target.value);
+                        setStudentSecFilter("all");
+                      }}
+                      className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
+                    >
+                      <option value="all">All Semesters</option>
+                      {(() => {
+                        const selCourse = collegeCourses.find(c => c.name === studentDeptFilter);
+                        const maxSem = (selCourse?.years || 3) * 2;
+                        return Array.from({ length: maxSem }, (_, i) => `Semester ${i + 1}`).map(sem => (
+                          <option key={sem} value={sem}>{sem}</option>
+                        ));
+                      })()}
+                    </select>
+
+                    {/* Section filter — only shown when selected course+semester has sections */}
                     {(() => {
                       if (studentDeptFilter === "all") return null;
                       const selCourse = collegeCourses.find(c => c.name === studentDeptFilter);
-                      const secOpts = getAvailableSectionsForCourse(selCourse || { name: studentDeptFilter }, collegeStudents);
+                      const secOpts = getAvailableSectionsForCourse(
+                        selCourse || { name: studentDeptFilter },
+                        collegeStudents,
+                        studentAttSemFilter !== "all" ? studentAttSemFilter : undefined
+                      );
                       if (secOpts.length === 0) return null;
                       return (
                         <select aria-label="Student section filter"
@@ -18735,22 +18759,6 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                         </select>
                       );
                     })()}
-
-                    {/* Batch filter */}
-                    <select aria-label="Student batch filter"
-                      value={studentBatchFilter}
-                      onChange={e => setStudentBatchFilter(e.target.value)}
-                      className="py-1.5 px-2.5 border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl bg-sunken dark:bg-[#181820] text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer outline-none"
-                    >
-                      <option value="all">All Batches &amp; Cohorts</option>
-                      {activeBatches.map(b => {
-                        const sample = collegeStudents.find(s => s.classGroup === b || isCohortMatch(s.classGroup, b));
-                        const sem = sample?.semester && !b.includes("Sem") ? ` · ${sample.semester}` : "";
-                        return (
-                          <option key={b} value={b}>{b}{sem}</option>
-                        );
-                      })}
-                    </select>
 
                     {/* Student count badge */}
                     <span className="text-[10px] font-extrabold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200 whitespace-nowrap">
