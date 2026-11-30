@@ -20,9 +20,12 @@ import {
   UserCheck,
   ShieldAlert,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   TrendingUp,
   Star,
-  Plus
+  Plus,
+  Layers
 } from "lucide-react";
 import { apiFetch } from "@/lib/apiFetch";
 import { useToast } from "@/context/ToastContext";
@@ -36,9 +39,10 @@ interface StudentDirectoryModalProps {
   mentorId: string;
   mentorName: string;
   onSelectStudentForLog?: (student: any) => void;
+  initialSelectedStudentId?: string;
 }
 
-type ProfileSubTab = "logs" | "marks" | "tasks" | "achievements" | "attendance";
+type ProfileSubTab = "tracker" | "marks" | "achievements" | "attendance" | "logs";
 
 export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
   isOpen,
@@ -48,14 +52,19 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
   collegeId,
   mentorId,
   mentorName,
-  onSelectStudentForLog
+  onSelectStudentForLog,
+  initialSelectedStudentId
 }) => {
   const { toast } = useToast();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClassGroup, setSelectedClassGroup] = useState<string>("");
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<ProfileSubTab>("logs");
+  const [activeTab, setActiveTab] = useState<ProfileSubTab>("tracker");
+
+  // Attendance date grouping & accordion state
+  const [selectedAttendanceDate, setSelectedAttendanceDate] = useState<string>("all");
+  const [expandedDates, setExpandedDates] = useState<Record<string, boolean>>({});
 
   // Live 360 profile state
   const [profileData, setProfileData] = useState<any>(null);
@@ -79,8 +88,18 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
     });
   }, [students, selectedClassGroup, searchQuery]);
 
+  // Set initial selected student if passed
+  useEffect(() => {
+    if (isOpen && initialSelectedStudentId) {
+      setSelectedStudentId(initialSelectedStudentId);
+    }
+  }, [isOpen, initialSelectedStudentId]);
+
   // Default selection to first student when list changes
   useEffect(() => {
+    if (initialSelectedStudentId && filteredStudents.some((s) => s.id === initialSelectedStudentId)) {
+      return;
+    }
     if (filteredStudents.length > 0) {
       if (!selectedStudentId || !filteredStudents.some((s) => s.id === selectedStudentId)) {
         setSelectedStudentId(filteredStudents[0].id);
@@ -89,7 +108,7 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
       setSelectedStudentId("");
       setProfileData(null);
     }
-  }, [filteredStudents, selectedStudentId]);
+  }, [filteredStudents, selectedStudentId, initialSelectedStudentId]);
 
   // Fetch live 360 profile whenever selectedStudentId changes
   const fetchStudentProfile = async (sId: string) => {
@@ -115,6 +134,46 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
       fetchStudentProfile(selectedStudentId);
     }
   }, [isOpen, selectedStudentId]);
+
+  // Group attendance records by dateStr
+  const groupedAttendance = useMemo(() => {
+    const records: any[] = profileData?.attendance?.records || [];
+    const map: Record<string, any[]> = {};
+    for (const r of records) {
+      const d = r.dateStr || "Unknown Date";
+      if (!map[d]) map[d] = [];
+      map[d].push(r);
+    }
+    return map;
+  }, [profileData?.attendance?.records]);
+
+  const uniqueAttendanceDates = useMemo(() => {
+    return Object.keys(groupedAttendance).sort((a, b) => b.localeCompare(a));
+  }, [groupedAttendance]);
+
+  const visibleAttendanceDates = useMemo(() => {
+    if (selectedAttendanceDate === "all") return uniqueAttendanceDates;
+    return uniqueAttendanceDates.filter((d) => d === selectedAttendanceDate);
+  }, [uniqueAttendanceDates, selectedAttendanceDate]);
+
+  const toggleDateAccordion = (dateStr: string) => {
+    setExpandedDates((prev) => {
+      const currentState = prev[dateStr];
+      const isDefaultOpen = selectedAttendanceDate !== "all" || uniqueAttendanceDates.indexOf(dateStr) < 3;
+      const effectiveState = currentState !== undefined ? currentState : isDefaultOpen;
+      return {
+        ...prev,
+        [dateStr]: !effectiveState
+      };
+    });
+  };
+
+  const isDateOpen = (dateStr: string, index: number) => {
+    if (expandedDates[dateStr] !== undefined) {
+      return expandedDates[dateStr];
+    }
+    return selectedAttendanceDate !== "all" || index < 3;
+  };
 
   if (!isOpen) return null;
 
@@ -397,17 +456,17 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                 {/* Sub-Tabs Navigation */}
                 <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto pb-px">
                   <button
-                    onClick={() => setActiveTab("logs")}
+                    onClick={() => setActiveTab("tracker")}
                     className={`pb-3 px-3.5 text-xs font-bold flex items-center gap-2 border-b-2 transition-all ${
-                      activeTab === "logs"
+                      activeTab === "tracker"
                         ? "border-amber-600 text-amber-700"
                         : "border-transparent text-slate-500 hover:text-slate-800"
                     }`}
                   >
-                    <Users className="w-3.5 h-3.5" />
-                    <span>Mentor, CM & KAM Logs</span>
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>Academic Tracker & Skill Tracker</span>
                     <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-600 font-bold">
-                      {profileData?.multiRoleLogs?.length || 0}
+                      {(profileData?.academicTracker?.length || 0) + (profileData?.skillTracker?.length || 0)}
                     </span>
                   </button>
 
@@ -420,24 +479,9 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                     }`}
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    <span>Exam Marks</span>
+                    <span>Exams & Marks</span>
                     <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-600 font-bold">
                       {profileData?.examMarks?.length || 0}
-                    </span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab("tasks")}
-                    className={`pb-3 px-3.5 text-xs font-bold flex items-center gap-2 border-b-2 transition-all ${
-                      activeTab === "tasks"
-                        ? "border-amber-600 text-amber-700"
-                        : "border-transparent text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Tasks & Assignments</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-600 font-bold">
-                      {(profileData?.academicTracker?.length || 0) + (profileData?.skillTracker?.length || 0)}
                     </span>
                   </button>
 
@@ -465,16 +509,382 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                     }`}
                   >
                     <Calendar className="w-3.5 h-3.5" />
-                    <span>Attendance Log</span>
+                    <span>Attendance History</span>
                     <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-600 font-bold">
-                      {profileData?.attendance?.records?.length || 0}
+                      {uniqueAttendanceDates.length} Days
+                    </span>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab("logs")}
+                    className={`pb-3 px-3.5 text-xs font-bold flex items-center gap-2 border-b-2 transition-all ${
+                      activeTab === "logs"
+                        ? "border-amber-600 text-amber-700"
+                        : "border-transparent text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>Mentor, CM & KAM Logs</span>
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-100 text-slate-600 font-bold">
+                      {profileData?.multiRoleLogs?.length || 0}
                     </span>
                   </button>
                 </div>
 
                 {/* Sub-Tab Content Views */}
 
-                {/* 1. Observation Logs Tab (Mentor + CM + KAM) */}
+                {/* 1. Academic Tracker & Skill Tracker Tab */}
+                {activeTab === "tracker" && (
+                  <div className="space-y-5">
+                    {/* Weekly Academic Tasks */}
+                    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+                      <div className="p-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-800">
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-amber-600" />
+                          <span>Weekly Academic Tasks & Submissions</span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] bg-amber-50 text-amber-700 border border-amber-200">
+                          {profileData?.academicTracker?.length || 0} Records
+                        </span>
+                      </div>
+                      {(profileData?.academicTracker?.length || 0) === 0 ? (
+                        <div className="p-6 text-center text-slate-400 text-xs">
+                          No weekly academic submissions recorded.
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-slate-50/50 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px]">
+                              <tr>
+                                <th className="px-4 py-2.5">Week</th>
+                                <th className="px-4 py-2.5">Task / Subject</th>
+                                <th className="px-4 py-2.5">Assignment Marks</th>
+                                <th className="px-4 py-2.5">Quiz Marks</th>
+                                <th className="px-4 py-2.5">Total Marks</th>
+                                <th className="px-4 py-2.5">Submission Link</th>
+                                <th className="px-4 py-2.5">Feedback</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                              {profileData.academicTracker.map((at: any) => (
+                                <tr key={at.id} className="hover:bg-slate-50/60">
+                                  <td className="px-4 py-2.5 font-bold text-slate-900">Week {at.week_number}</td>
+                                  <td className="px-4 py-2.5">{at.task_name || at.subject}</td>
+                                  <td className="px-4 py-2.5">{at.assignment_marks ?? "-"}</td>
+                                  <td className="px-4 py-2.5">{at.quiz_marks ?? "-"}</td>
+                                  <td className="px-4 py-2.5 font-bold text-amber-700">{at.total_marks ?? "-"}</td>
+                                  <td className="px-4 py-2.5">
+                                    {at.submission_url ? (
+                                      <a
+                                        href={at.submission_url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-amber-600 hover:underline flex items-center gap-1 font-semibold"
+                                      >
+                                        View Code/File <ExternalLink className="w-3 h-3" />
+                                      </a>
+                                    ) : (
+                                      <span className="text-slate-400">Pending</span>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-2.5 text-slate-500 text-[11px]">{at.feedback || "-"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Skill Tracker & Viva Assessments */}
+                    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+                      <div className="p-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between text-xs font-bold text-slate-800">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          <span>Skill Tracker & Viva Practical Assessments</span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {profileData?.skillTracker?.length || 0} Records
+                        </span>
+                      </div>
+                      {(profileData?.skillTracker?.length || 0) === 0 ? (
+                        <div className="p-6 text-center text-slate-400 text-xs">
+                          No skill tracker evaluations recorded yet.
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-slate-50/50 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px]">
+                              <tr>
+                                <th className="px-4 py-2.5">Week</th>
+                                <th className="px-4 py-2.5">Subject</th>
+                                <th className="px-4 py-2.5">Viva Assessment</th>
+                                <th className="px-4 py-2.5">Score / Marks</th>
+                                <th className="px-4 py-2.5">Evaluated By</th>
+                                <th className="px-4 py-2.5">Submission</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                              {profileData.skillTracker.map((st: any) => (
+                                <tr key={st.id} className="hover:bg-slate-50/60">
+                                  <td className="px-4 py-2.5 font-bold text-slate-900">Week {st.week_number}</td>
+                                  <td className="px-4 py-2.5 font-medium text-slate-700">{st.subject || "Skill Module"}</td>
+                                  <td className="px-4 py-2.5">
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                      {st.viva_assessment || "Evaluated"}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-2.5 font-bold text-slate-900">{st.marks ?? "-"}</td>
+                                  <td className="px-4 py-2.5 text-slate-500 text-[11px]">{st.graded_by || "SME / Mentor"}</td>
+                                  <td className="px-4 py-2.5">
+                                    {st.submission_url ? (
+                                      <a
+                                        href={st.submission_url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-amber-600 hover:underline flex items-center gap-1 font-semibold"
+                                      >
+                                        Link <ExternalLink className="w-3 h-3" />
+                                      </a>
+                                    ) : (
+                                      <span className="text-slate-400">—</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* 2. Exams & Marks Tab */}
+                {activeTab === "marks" && (
+                  <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+                    {(profileData?.examMarks?.length || 0) === 0 ? (
+                      <div className="p-8 text-center text-slate-400">
+                        <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                        <p className="text-xs font-bold text-slate-600">No exam marks entered for this student.</p>
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
+                            <tr>
+                              <th className="px-4 py-3">Exam Name</th>
+                              <th className="px-4 py-3">Subject</th>
+                              <th className="px-4 py-3">Marks</th>
+                              <th className="px-4 py-3">Grade</th>
+                              <th className="px-4 py-3">Remarks</th>
+                              <th className="px-4 py-3">Evaluator</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                            {profileData.examMarks.map((em: any) => (
+                              <tr key={em.id} className="hover:bg-slate-50/60">
+                                <td className="px-4 py-3 font-bold text-slate-900">{em.exam_name || "Assessment"}</td>
+                                <td className="px-4 py-3 text-slate-600">{em.subject || "Skill"}</td>
+                                <td className="px-4 py-3">
+                                  <span className="font-bold text-slate-900">{em.marks_obtained}</span> / {em.max_marks || 50}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                    {em.grade || "Satisfactory"}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3 text-slate-500">{em.remarks || "-"}</td>
+                                <td className="px-4 py-3 text-slate-400 text-[11px]">{em.evaluated_by || "Mentor"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 3. Achievements Tab */}
+                {activeTab === "achievements" && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {(profileData?.achievements?.length || 0) === 0 ? (
+                      <div className="col-span-2 bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-400">
+                        <Award className="w-8 h-8 mx-auto mb-2 opacity-30 text-amber-500" />
+                        <p className="text-xs font-bold text-slate-600">No achievements or certificates logged yet.</p>
+                      </div>
+                    ) : (
+                      profileData.achievements.map((ach: any) => (
+                        <div
+                          key={ach.id}
+                          className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              {ach.badge || "Achievement"}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-400">{ach.date_str}</span>
+                          </div>
+                          <h4 className="text-xs font-bold text-slate-900">{ach.title}</h4>
+                          {ach.description && <p className="text-[11px] text-slate-600">{ach.description}</p>}
+                          {ach.proof_link && (
+                            <a
+                              href={ach.proof_link}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-[11px] text-amber-600 hover:underline flex items-center gap-1 font-semibold pt-1"
+                            >
+                              Certificate / Proof <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {/* 4. Attendance History Tab with Per-Date Dropdowns */}
+                {activeTab === "attendance" && (
+                  <div className="space-y-4">
+                    {/* Date Selector Filter Bar */}
+                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-amber-600" />
+                        <span className="text-xs font-bold text-slate-800">Filter Attendance by Date:</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={selectedAttendanceDate}
+                          onChange={(e) => setSelectedAttendanceDate(e.target.value)}
+                          className="h-8 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-slate-50 focus:bg-white outline-none focus:ring-2 focus:ring-amber-500/20"
+                        >
+                          <option value="all">All Recorded Dates ({uniqueAttendanceDates.length} Days)</option>
+                          {uniqueAttendanceDates.map((d) => (
+                            <option key={d} value={d}>
+                              {d} ({groupedAttendance[d]?.length || 0} Sessions)
+                            </option>
+                          ))}
+                        </select>
+                        {selectedAttendanceDate !== "all" && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAttendanceDate("all")}
+                            className="text-xs text-amber-600 hover:underline font-bold px-1"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Date Accordions List */}
+                    {visibleAttendanceDates.length === 0 ? (
+                      <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-400 text-xs">
+                        No session attendance records found for this student.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {visibleAttendanceDates.map((dateStr, idx) => {
+                          const sessions = groupedAttendance[dateStr] || [];
+                          const isOpen = isDateOpen(dateStr, idx);
+                          const presentCount = sessions.filter((s: any) => String(s.status || "").toLowerCase() === "present").length;
+                          const absentCount = sessions.filter((s: any) => String(s.status || "").toLowerCase() === "absent").length;
+                          const lateCount = sessions.filter((s: any) => String(s.status || "").toLowerCase() === "late").length;
+
+                          return (
+                            <div
+                              key={dateStr}
+                              className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs transition-all"
+                            >
+                              {/* Date Accordion Header */}
+                              <button
+                                type="button"
+                                onClick={() => toggleDateAccordion(dateStr)}
+                                className="w-full px-4 py-3 bg-slate-50/80 hover:bg-slate-100/80 flex items-center justify-between text-left transition-colors cursor-pointer"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <div className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-600 shadow-2xs">
+                                    {isOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                                  </div>
+                                  <div>
+                                    <span className="text-xs font-black font-mono text-slate-900">{dateStr}</span>
+                                    <span className="ml-2 text-[11px] text-slate-500 font-medium">
+                                      ({sessions.length} {sessions.length === 1 ? "Session" : "Sessions"})
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {presentCount > 0 && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      {presentCount} Present
+                                    </span>
+                                  )}
+                                  {lateCount > 0 && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                      {lateCount} Late
+                                    </span>
+                                  )}
+                                  {absentCount > 0 && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                      {absentCount} Absent
+                                    </span>
+                                  )}
+                                </div>
+                              </button>
+
+                              {/* Collapsible Session Table Matching Screenshot */}
+                              {isOpen && (
+                                <div className="overflow-x-auto border-t border-slate-100 animate-in fade-in duration-150">
+                                  <table className="w-full text-left text-xs">
+                                    <thead className="bg-slate-50/50 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px]">
+                                      <tr>
+                                        <th className="px-4 py-2.5">Date</th>
+                                        <th className="px-4 py-2.5">Subject</th>
+                                        <th className="px-4 py-2.5">Time / Slot</th>
+                                        <th className="px-4 py-2.5">Status</th>
+                                        <th className="px-4 py-2.5">Marked By</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                                      {sessions.map((ar: any) => {
+                                        const isPresent = String(ar.status || "").toLowerCase() === "present";
+                                        const isLate = String(ar.status || "").toLowerCase() === "late";
+
+                                        return (
+                                          <tr key={ar.id} className="hover:bg-slate-50/60">
+                                            <td className="px-4 py-2.5 font-mono text-slate-700">{ar.dateStr || dateStr}</td>
+                                            <td className="px-4 py-2.5 font-bold text-slate-900">{ar.subject || "Course Session"}</td>
+                                            <td className="px-4 py-2.5 text-slate-500">{ar.time || "-"}</td>
+                                            <td className="px-4 py-2.5">
+                                              <span
+                                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                                  isPresent
+                                                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                    : isLate
+                                                    ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                                    : "bg-rose-50 text-rose-700 border border-rose-200"
+                                                }`}
+                                              >
+                                                {ar.status || "absent"}
+                                              </span>
+                                            </td>
+                                            <td className="px-4 py-2.5 text-slate-400 text-[11px] font-mono">{ar.markedBy || "mentor_nit_ramesh"}</td>
+                                          </tr>
+                                        );
+                                      })}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 5. Observation Logs Tab (Mentor + CM + KAM) */}
                 {activeTab === "logs" && (
                   <div className="space-y-3">
                     {isLoadingProfile ? (
@@ -575,201 +985,6 @@ export const StudentDirectoryModal: React.FC<StudentDirectoryModalProps> = ({
                           </div>
                         );
                       })
-                    )}
-                  </div>
-                )}
-
-                {/* 2. Exam Marks Tab */}
-                {activeTab === "marks" && (
-                  <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-                    {(profileData?.examMarks?.length || 0) === 0 ? (
-                      <div className="p-8 text-center text-slate-400">
-                        <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                        <p className="text-xs font-bold text-slate-600">No exam marks entered for this student.</p>
-                      </div>
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
-                            <tr>
-                              <th className="px-4 py-3">Exam Name</th>
-                              <th className="px-4 py-3">Subject</th>
-                              <th className="px-4 py-3">Marks</th>
-                              <th className="px-4 py-3">Grade</th>
-                              <th className="px-4 py-3">Remarks</th>
-                              <th className="px-4 py-3">Evaluator</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                            {profileData.examMarks.map((em: any) => (
-                              <tr key={em.id} className="hover:bg-slate-50/60">
-                                <td className="px-4 py-3 font-bold text-slate-900">{em.exam_name || "Assessment"}</td>
-                                <td className="px-4 py-3 text-slate-600">{em.subject || "Skill"}</td>
-                                <td className="px-4 py-3">
-                                  <span className="font-bold text-slate-900">{em.marks_obtained}</span> / {em.max_marks || 50}
-                                </td>
-                                <td className="px-4 py-3">
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                    {em.grade || "Satisfactory"}
-                                  </span>
-                                </td>
-                                <td className="px-4 py-3 text-slate-500">{em.remarks || "-"}</td>
-                                <td className="px-4 py-3 text-slate-400 text-[11px]">{em.evaluated_by || "Mentor"}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* 3. Tasks & Assignments Tracker Tab */}
-                {activeTab === "tasks" && (
-                  <div className="space-y-4">
-                    {/* Academic Tasks */}
-                    <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-                      <div className="p-3 bg-slate-50/80 border-b border-slate-200 text-xs font-bold text-slate-800">
-                        Weekly Academic Tasks & Submissions
-                      </div>
-                      {(profileData?.academicTracker?.length || 0) === 0 ? (
-                        <div className="p-6 text-center text-slate-400 text-xs">
-                          No weekly academic submissions recorded.
-                        </div>
-                      ) : (
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-left text-xs">
-                            <thead className="bg-slate-50/50 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px]">
-                              <tr>
-                                <th className="px-4 py-2.5">Week</th>
-                                <th className="px-4 py-2.5">Task / Subject</th>
-                                <th className="px-4 py-2.5">Assignment Marks</th>
-                                <th className="px-4 py-2.5">Quiz Marks</th>
-                                <th className="px-4 py-2.5">Total Marks</th>
-                                <th className="px-4 py-2.5">Submission Link</th>
-                                <th className="px-4 py-2.5">Feedback</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                              {profileData.academicTracker.map((at: any) => (
-                                <tr key={at.id} className="hover:bg-slate-50/60">
-                                  <td className="px-4 py-2.5 font-bold text-slate-900">Week {at.week_number}</td>
-                                  <td className="px-4 py-2.5">{at.task_name || at.subject}</td>
-                                  <td className="px-4 py-2.5">{at.assignment_marks ?? "-"}</td>
-                                  <td className="px-4 py-2.5">{at.quiz_marks ?? "-"}</td>
-                                  <td className="px-4 py-2.5 font-bold text-amber-700">{at.total_marks ?? "-"}</td>
-                                  <td className="px-4 py-2.5">
-                                    {at.submission_url ? (
-                                      <a
-                                        href={at.submission_url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-amber-600 hover:underline flex items-center gap-1 font-semibold"
-                                      >
-                                        View Code/File <ExternalLink className="w-3 h-3" />
-                                      </a>
-                                    ) : (
-                                      <span className="text-slate-400">Pending</span>
-                                    )}
-                                  </td>
-                                  <td className="px-4 py-2.5 text-slate-500 text-[11px]">{at.feedback || "-"}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* 4. Achievements Tab */}
-                {activeTab === "achievements" && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {(profileData?.achievements?.length || 0) === 0 ? (
-                      <div className="col-span-2 bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-400">
-                        <Award className="w-8 h-8 mx-auto mb-2 opacity-30 text-amber-500" />
-                        <p className="text-xs font-bold text-slate-600">No achievements or certificates logged yet.</p>
-                      </div>
-                    ) : (
-                      profileData.achievements.map((ach: any) => (
-                        <div
-                          key={ach.id}
-                          className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-2"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                              {ach.badge || "Achievement"}
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-400">{ach.date_str}</span>
-                          </div>
-                          <h4 className="text-xs font-bold text-slate-900">{ach.title}</h4>
-                          {ach.description && <p className="text-[11px] text-slate-600">{ach.description}</p>}
-                          {ach.proof_link && (
-                            <a
-                              href={ach.proof_link}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[11px] text-amber-600 hover:underline flex items-center gap-1 font-semibold pt-1"
-                            >
-                              Certificate / Proof <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-
-                {/* 5. Attendance History Tab */}
-                {activeTab === "attendance" && (
-                  <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-                    {(profileData?.attendance?.records?.length || 0) === 0 ? (
-                      <div className="p-8 text-center text-slate-400 text-xs">
-                        No session attendance records found.
-                      </div>
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px]">
-                            <tr>
-                              <th className="px-4 py-2.5">Date</th>
-                              <th className="px-4 py-2.5">Subject</th>
-                              <th className="px-4 py-2.5">Time / Slot</th>
-                              <th className="px-4 py-2.5">Status</th>
-                              <th className="px-4 py-2.5">Marked By</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                            {profileData.attendance.records.map((ar: any) => {
-                              const isPresent = String(ar.status || "").toLowerCase() === "present";
-                              const isLate = String(ar.status || "").toLowerCase() === "late";
-
-                              return (
-                                <tr key={ar.id} className="hover:bg-slate-50/60">
-                                  <td className="px-4 py-2.5 font-mono">{ar.dateStr}</td>
-                                  <td className="px-4 py-2.5">{ar.subject || "Course Session"}</td>
-                                  <td className="px-4 py-2.5 text-slate-500">{ar.time || "-"}</td>
-                                  <td className="px-4 py-2.5">
-                                    <span
-                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                        isPresent
-                                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                          : isLate
-                                          ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                          : "bg-rose-50 text-rose-700 border border-rose-200"
-                                      }`}
-                                    >
-                                      {ar.status || "Absent"}
-                                    </span>
-                                  </td>
-                                  <td className="px-4 py-2.5 text-slate-400 text-[11px]">{ar.markedBy || "Mentor"}</td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
                     )}
                   </div>
                 )}
