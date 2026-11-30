@@ -662,16 +662,23 @@ export interface ParsedCohort {
   courseName: string;
   semester: number;
   year: number;
+  section: string;
   shift?: "shift_1" | "shift_2" | "general";
   canonicalName: string;
 }
 
 export function parseCohort(classGroup?: string): ParsedCohort {
   if (!classGroup) {
-    return { raw: "", courseName: "", semester: 1, year: 1, canonicalName: "" };
+    return { raw: "", courseName: "", semester: 1, year: 1, section: "", canonicalName: "" };
   }
   const raw = classGroup.trim();
   const courseName = getDeptFromClassGroup(raw);
+
+  let section = "";
+  const secMatch = raw.match(/(?:-\s*|\bsec(?:tion)?\s+)([A-Z])$/i) || raw.match(/\b([A-Z])\s*-\s*sem(?:ester)?/i);
+  if (secMatch) {
+    section = secMatch[1].toUpperCase();
+  }
 
   let shift: "shift_1" | "shift_2" | "general" | undefined = undefined;
   if (/shift\s*1/i.test(raw)) shift = "shift_1";
@@ -702,7 +709,7 @@ export function parseCohort(classGroup?: string): ParsedCohort {
   const shiftPart = shift === "shift_1" ? " - Shift 1" : shift === "shift_2" ? " - Shift 2" : "";
   const canonicalName = `${courseName}${shiftPart} - Semester ${semester}`;
 
-  return { raw, courseName, semester, year, shift, canonicalName };
+  return { raw, courseName, semester, year, section, shift, canonicalName };
 }
 
 export function getDeptFromClassGroup(classGroup?: string): string {
@@ -2010,4 +2017,96 @@ export const formatYearWiseRooms = (defaultRoomStr?: string): string => {
     return defaultRoomStr;
   }
 };
+
+/**
+ * Expands backend courses using `course.sections` (e.g. "A,B") and student cohorts
+ * so multi-section courses appear as "BCA - A", "BCA - B" (plus base "BCA" if unsectioned cohorts exist).
+ */
+export function expandCoursesWithSections(
+  courses: Array<{ name?: string; code?: string; sections?: string | null }>,
+  students: Array<{ department?: string | null; classGroup?: string | null }> = []
+): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (label: string) => {
+    const clean = label.trim();
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  };
+
+  for (const c of courses || []) {
+    const name = (c?.name || "").trim();
+    if (!name) continue;
+    if (/\s+-\s+[A-Za-z0-9]+$/.test(name)) {
+      add(name);
+      continue;
+    }
+    const code = (c?.code || "").trim().toLowerCase();
+    const nameLower = name.toLowerCase();
+
+    const sectionSet = new Set<string>();
+    if (c.sections) {
+      String(c.sections)
+        .split(/[,;/]+/)
+        .map(s => s.trim().toUpperCase())
+        .filter(Boolean)
+        .forEach(s => sectionSet.add(s));
+    }
+
+    let hasUnsectionedStudent = false;
+    for (const st of students || []) {
+      const stDept = (st.department || "").trim().toLowerCase();
+      const stCg = (st.classGroup || "").trim();
+      const stCgLower = stCg.toLowerCase();
+      const belongs =
+        stDept === nameLower ||
+        (code && stDept === code) ||
+        stCgLower.replace(/^[ivx]+\s+/i, "").replace(/\s*-\s*[a-z0-9]+$/i, "").trim() === nameLower;
+      if (!belongs) continue;
+      const parsed = parseCohort(stCg);
+      if (parsed.section) {
+        sectionSet.add(parsed.section.toUpperCase());
+      } else {
+        hasUnsectionedStudent = true;
+      }
+    }
+
+    if (sectionSet.size > 0) {
+      Array.from(sectionSet).sort().forEach(sec => add(`${name} - ${sec}`));
+      if (hasUnsectionedStudent) {
+        add(name);
+      }
+    } else {
+      add(name);
+    }
+  }
+
+  return out.sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Parses a course-section label like "BCA - A" into its base courseName ("BCA") and section ("A").
+ */
+export function parseCourseSectionLabel(
+  label: string,
+  courses: Array<{ name?: string }> = []
+): { courseName: string; section: string } {
+  const raw = (label || "").trim();
+  if (!raw) return { courseName: "", section: "" };
+  const match = raw.match(/^(.+?)\s+-\s+([A-Za-z0-9]+)$/);
+  if (match) {
+    const base = match[1].trim();
+    const sec = match[2].trim().toUpperCase();
+    const matchesKnownCourse =
+      courses.length === 0 ||
+      courses.some(c => (c.name || "").trim().toLowerCase() === base.toLowerCase());
+    if (matchesKnownCourse) {
+      return { courseName: base, section: sec };
+    }
+  }
+  return { courseName: raw, section: "" };
+}
+
 

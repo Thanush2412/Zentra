@@ -55,7 +55,7 @@ import {
   AreaChart, Area, CartesianGrid, ReferenceLine
 } from "recharts";
 import dynamic from "next/dynamic";
-import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort } from "../lib/utils";
+import { getSubjectsForDepartment, getDeptFromClassGroup, isSubjectNameMatch, isCohortMatching, isCohortMatch, normalizeClassGroup, isDeptSubjectMatch, isTimeSlotMatch, isMentorInProgram, calculateShiftSchedule, parseTimeToMinutes, getCollegeStartAndEndTime, resolveClassGroupDetailsFromState, parseDbDate, parseRoomsList, parseDateToYMD, formatDisplayDob, evaluateDailyStudentAttendance, isExamDate, isSkillSubject, isAcademicSubject, isSameSemester, mapDayOrderToDayName, matchCanonicalCourse, parseCohort, expandCoursesWithSections, parseCourseSectionLabel } from "../lib/utils";
 import { ECAMPUS_LOGO_BASE64 } from "../lib/brandLogoBase64";
 import { isSuperAdminSession } from "@/lib/superadmin";
 import { parseSubjectInput } from "@/lib/subjectParser";
@@ -9266,8 +9266,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
   const [camAcadMentorFilter, setCamAcadMentorFilter] = useState<string>("all");
   const [camAcadSubjectFilter, setCamAcadSubjectFilter] = useState<string>("all");
   const [camAcadUnitFilter, setCamAcadUnitFilter] = useState<string>("all");
-  const [camAcadStartDate, setCamAcadStartDate] = useState<string>(() => shiftDateStr(getLocalDateStr(), -7));
-  const [camAcadEndDate, setCamAcadEndDate] = useState<string>(() => getLocalDateStr());
+  const [camAcadStartDate, setCamAcadStartDate] = useState<string>("");
+  const [camAcadEndDate, setCamAcadEndDate] = useState<string>("");
   const [camAcadSearch, setCamAcadSearch] = useState<string>("");
   const [camAcadPage, setCamAcadPage] = useState<number>(1);
   const [camAcadPageSize, setCamAcadPageSize] = useState<number>(20);
@@ -15991,6 +15991,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                           </span>
                                         );
                                       })()}
+                                      {registeredDept?.sections && registeredDept.sections.trim() && (
+                                        <span className="inline-flex items-center gap-1">
+                                          {registeredDept.sections.split(/[,;/]+/).map((sec: string) => sec.trim().toUpperCase()).filter(Boolean).map((sec: string) => (
+                                            <span key={sec} className="text-[9px] px-1.5 py-0.5 border rounded font-bold uppercase bg-emerald-50 border-emerald-200 text-emerald-700">
+                                              {deptName} - {sec}
+                                            </span>
+                                          ))}
+                                        </span>
+                                      )}
                                       {registeredDept?.incharge_mentor_name && (
                                         <span className="text-[9px] px-2 py-0.5 border rounded font-bold bg-indigo-50 border-indigo-200 text-indigo-700">
                                           Incharge: {registeredDept.incharge_mentor_name}
@@ -20882,22 +20891,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           {activeTab === "academic_tracker" && (() => {
             const matchesCollege = (id?: string | null) => !id || id === activeCollegeId;
 
-            const acadCourses = Array.from(
-              new Set(
-                (collegeCourses.length > 0
-                  ? collegeCourses
-                  : departmentsList.filter(d => matchesCollege(d.college_id))
-                )
-                  .map(c => c.name.trim())
-                  .filter(Boolean)
-              )
-            ).sort();
+            const acadSourceCourses = collegeCourses.length > 0
+              ? collegeCourses
+              : departmentsList.filter(d => matchesCollege(d.college_id));
+            const acadCourses = expandCoursesWithSections(acadSourceCourses, collegeStudents);
 
             const activeDept = (camAcadWeeklyDept && acadCourses.includes(camAcadWeeklyDept))
               ? camAcadWeeklyDept
               : acadCourses[0] || "";
 
-            const selectedCourseObj = collegeCourses.find(c => c.name.trim().toLowerCase() === activeDept.trim().toLowerCase());
+            const { courseName: activeBaseDept, section: activeSection } = parseCourseSectionLabel(activeDept, collegeCourses);
+            const selectedCourseObj = collegeCourses.find(c => c.name.trim().toLowerCase() === activeBaseDept.trim().toLowerCase());
 
             const matchesCourseName = (studentDeptOrClass: string, courseName: string, courseCode?: string) => {
               if (!studentDeptOrClass || !courseName) return false;
@@ -20913,7 +20917,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             const acadSemesters = Array.from(new Set([
               ...standardSemesters,
               ...subjectsList
-                .filter(s => matchesCollege(s.college_id) && matchesCourseName(s.department || "", activeDept, selectedCourseObj?.code))
+                .filter(s => matchesCollege(s.college_id) && matchesCourseName(s.department || "", activeBaseDept, selectedCourseObj?.code))
                 .map(s => s.semester)
                 .filter(Boolean)
             ])).sort((a, b) => {
@@ -20929,13 +20933,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             const allDeptSemSubjects = subjectsList.filter(
               s => matchesCollege(s.college_id) &&
-                matchesCourseName(s.department || "", activeDept, selectedCourseObj?.code) &&
+                matchesCourseName(s.department || "", activeBaseDept, selectedCourseObj?.code) &&
                 (s.semester?.trim().toLowerCase() === activeSemester.trim().toLowerCase() || !s.semester) &&
                 isAcademicSubject(s)
             );
             const acadSubjectObjs = allDeptSemSubjects.length > 0
               ? allDeptSemSubjects
-              : subjectsList.filter(s => matchesCollege(s.college_id) && matchesCourseName(s.department || "", activeDept, selectedCourseObj?.code) && isAcademicSubject(s));
+              : subjectsList.filter(s => matchesCollege(s.college_id) && matchesCourseName(s.department || "", activeBaseDept, selectedCourseObj?.code) && isAcademicSubject(s));
 
             const subjectOptions = Array.from(
               new Set(
@@ -20948,41 +20952,49 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               ? camAcadWeeklySubj
               : subjectOptions[0] || "";
 
-            const activeClassGroup = `${activeDept} - ${activeSemester}`;
-
-            // Unified student matcher for selected course and semester
+            // Unified student matcher for selected course, section, and semester
             const selectedSemNum = parseInt((activeSemester || "").replace(/\D/g, "") || "0", 10);
             const selectedYear = Math.max(1, Math.ceil(selectedSemNum / 2));
 
             const cohortStudents = students.filter(s => {
               if (s.college_id && activeCollegeId && s.college_id !== activeCollegeId) return false;
-              if (isCohortMatching(s.classGroup, activeClassGroup, coursesList, subjectsList)) return true;
+              const sParsed = parseCohort(s.classGroup);
+              if (activeSection && sParsed.section.toUpperCase() !== activeSection) return false;
 
               const sDept = (s.department || "").toLowerCase().trim();
-              const aDept = activeDept.toLowerCase().trim();
+              const aDept = activeBaseDept.toLowerCase().trim();
+              const resolvedDept = getDeptFromClassGroup(s.classGroup || "").toLowerCase().trim();
               const deptMatch = sDept === aDept || sDept.includes(aDept) || aDept.includes(sDept) ||
+                resolvedDept === aDept || resolvedDept.includes(aDept) ||
                 (s.classGroup && s.classGroup.toLowerCase().includes(aDept));
               if (!deptMatch) return false;
 
-              // Check if student belongs to the matching semester or the corresponding year
+              if (sParsed.year && sParsed.year === selectedYear) return true;
               const sSemNum = parseInt((s.semester || "").replace(/\D/g, "") || "0", 10);
               if (sSemNum === selectedSemNum) return true;
-
-              const sParsed = parseCohort(s.classGroup);
               if (sParsed.semester === selectedSemNum) return true;
-              if (sParsed.year && sParsed.year === selectedYear) return true;
 
               return false;
             });
 
+            const activeClassGroup = cohortStudents[0]?.classGroup || `${activeDept} - ${activeSemester}`;
+
             // The selected week or date range determines which weekly task (and marks week) is active.
-            const matchingTasks = (weeklyAcademicTasks || []).filter(
-              t => (isSubjectNameMatch(t.subject, activeSubject) || t.subject.toLowerCase().trim() === activeSubject.toLowerCase().trim()) &&
-                (isCohortMatching(t.class_group, activeClassGroup, coursesList, subjectsList) ||
-                  t.class_group.toLowerCase().includes(activeDept.toLowerCase().trim()) ||
-                  activeClassGroup.toLowerCase().includes(t.class_group.toLowerCase().trim()) ||
-                  (selectedYear === parseCohort(t.class_group).year && (t.class_group.toLowerCase().includes(activeDept.toLowerCase().trim()) || activeDept.toLowerCase().includes(parseCohort(t.class_group).courseName.toLowerCase()))))
-            );
+            const matchingTasks = (weeklyAcademicTasks || []).filter(t => {
+              const subjMatch = isSubjectNameMatch(t.subject, activeSubject) || t.subject.toLowerCase().trim() === activeSubject.toLowerCase().trim();
+              if (!subjMatch) return false;
+              const tParsed = parseCohort(t.class_group);
+              if (activeSection && tParsed.section.toUpperCase() !== activeSection) return false;
+              const tDept = getDeptFromClassGroup(t.class_group || "").toLowerCase().trim();
+              const aDept = activeBaseDept.toLowerCase().trim();
+              const deptMatch = tDept === aDept || tDept.includes(aDept) || aDept.includes(tDept) ||
+                t.class_group.toLowerCase().includes(aDept) ||
+                (tParsed.courseName && aDept.includes(tParsed.courseName.toLowerCase()));
+              if (!deptMatch) return false;
+              if (tParsed.year && tParsed.year !== selectedYear) return false;
+              if (tParsed.semester && Math.ceil(tParsed.semester / 2) !== selectedYear) return false;
+              return true;
+            }).sort((a, b) => (a.week_number || 0) - (b.week_number || 0));
             const currentWeeklyTask = matchingTasks.find(t => {
               if (camAcadWeeklyWeek && camAcadWeeklyWeek !== "all" && t.week_number === Number(camAcadWeeklyWeek)) return true;
               if (camAcadWeeklyWeek && camAcadWeeklyWeek !== "all") return false;
@@ -21175,7 +21187,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                           className="w-full text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/80 bg-white cursor-pointer"
                         >
                           <option value="all">All Weeks</option>
-                          {Array.from({ length: 15 }, (_, i) => i + 1).map(wk => (
+                          {Array.from(
+                            new Set([
+                              ...Array.from({ length: 15 }, (_, i) => i + 1),
+                              ...matchingTasks.map(t => Number(t.week_number)).filter(n => n > 0)
+                            ])
+                          ).sort((a, b) => a - b).map(wk => (
                             <option key={wk} value={String(wk)}>Week {wk}</option>
                           ))}
                         </select>
@@ -21360,17 +21377,13 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     return false;
                   });
 
-                  // Unique course/department names directly from Batch Creation module for active campus
-                  const availableDepts = Array.from(
-                    new Set(
-                      (collegeCourses.length > 0
-                        ? collegeCourses
-                        : departmentsList.filter(d => !activeCollegeId || d.college_id === activeCollegeId)
-                      )
-                        .map(c => c.name.trim())
-                        .filter(Boolean)
-                    )
-                  ).sort();
+                  // Unique course/department names directly from Batch Creation module for active campus (expanded with sections)
+                  const availableDepts = expandCoursesWithSections(
+                    collegeCourses.length > 0
+                      ? collegeCourses
+                      : departmentsList.filter(d => !activeCollegeId || d.college_id === activeCollegeId),
+                    collegeStudents
+                  );
 
                   const availableCohorts = Array.from(new Set([
                     ...campusLogs.map(l => l.class_group),
@@ -21455,14 +21468,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
                   // Scope subjects by selected department if filtered
                   if (camAcadDeptFilter !== "all") {
-                    const courseObj = collegeCourses.find(c => c.name.trim().toLowerCase() === camAcadDeptFilter.toLowerCase().trim());
+                    const { courseName: filterCourseName } = parseCourseSectionLabel(camAcadDeptFilter, collegeCourses);
+                    const courseObj = collegeCourses.find(c => c.name.trim().toLowerCase() === filterCourseName.toLowerCase());
                     availableSubjects = availableSubjects.filter(subName => {
                       const subObj = subjectsList.find(s => s.name.toLowerCase().trim() === subName.toLowerCase().trim());
                       if (subObj) {
                         const sDept = (subObj.department || "").trim().toLowerCase();
-                        const cLower = camAcadDeptFilter.trim().toLowerCase();
+                        const cLower = filterCourseName.trim().toLowerCase();
                         const cCodeLower = (courseObj?.code || "").trim().toLowerCase();
-                        return sDept === cLower || sDept.startsWith(cLower) || (cCodeLower && sDept === cCodeLower);
+                        return sDept === cLower || sDept.startsWith(cLower) || cLower.includes(sDept) || (cCodeLower && sDept === cCodeLower);
                       }
                       return true;
                     });
@@ -21482,15 +21496,22 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                   // Filtered records
                   const filteredLogs = campusLogs.filter(log => {
                     if (camAcadDeptFilter !== "all") {
+                      const { courseName: filterCourseName, section: filterSection } = parseCourseSectionLabel(camAcadDeptFilter, collegeCourses);
                       const logClass = (log.class_group || "").toLowerCase().trim();
-                      const cLower = camAcadDeptFilter.toLowerCase().trim();
+                      const logParsed = parseCohort(log.class_group || "");
+                      if (filterSection && logParsed.section.toUpperCase() !== filterSection) return false;
+
+                      const cLower = filterCourseName.toLowerCase().trim();
                       const courseObj = collegeCourses.find(c => c.name.trim().toLowerCase() === cLower);
                       const cCodeLower = (courseObj?.code || "").trim().toLowerCase();
+                      const resolvedDept = getDeptFromClassGroup(log.class_group || "").toLowerCase().trim();
 
                       const matchesCourse = logClass === cLower ||
                         logClass.replace(/^[ivx]+\s+/i, "") === cLower ||
                         logClass.startsWith(cLower) ||
                         logClass.includes(cLower) ||
+                        resolvedDept === cLower ||
+                        resolvedDept.includes(cLower) ||
                         (cCodeLower && (logClass === cCodeLower || logClass.includes(cCodeLower)));
                       if (!matchesCourse) return false;
                     }
@@ -21499,7 +21520,11 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                     }
                     if (camAcadSemFilter !== "all") {
                       const logSem = getSemesterFromClassGroup(log.class_group || "");
-                      if (logSem.toLowerCase() !== camAcadSemFilter.toLowerCase()) return false;
+                      const filterSemNum = getSemesterNumber(camAcadSemFilter);
+                      const logParsed = parseCohort(log.class_group || "");
+                      const matchesExplicitSem = logSem.toLowerCase() === camAcadSemFilter.toLowerCase();
+                      const matchesYearOfSem = !logParsed.semester && logParsed.year > 0 && filterSemNum > 0 && logParsed.year === Math.ceil(filterSemNum / 2);
+                      if (!matchesExplicitSem && !matchesYearOfSem) return false;
                     }
                     if (camAcadMentorFilter !== "all") {
                       if (log.mentor_id !== camAcadMentorFilter) return false;
@@ -21935,23 +21960,18 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             const matchesCollege = (id?: string | null) =>
               !id || id === activeCollegeId;
 
-            // Step 1: Course Name directly from Batch Creation module for active campus
-            const trackerCourses = Array.from(
-              new Set(
-                (collegeCourses.length > 0
-                  ? collegeCourses
-                  : departmentsList.filter(d => matchesCollege(d.college_id))
-                )
-                  .map(c => c.name.trim())
-                  .filter(Boolean)
-              )
-            ).sort();
+            // Step 1: Course Name directly from Batch Creation module for active campus (expanded with sections)
+            const trackerSourceCourses = collegeCourses.length > 0
+              ? collegeCourses
+              : departmentsList.filter(d => matchesCollege(d.college_id));
+            const trackerCourses = expandCoursesWithSections(trackerSourceCourses, collegeStudents);
 
             const activeDept = (camTrackerDept && trackerCourses.includes(camTrackerDept))
               ? camTrackerDept
               : trackerCourses[0] || "";
 
-            const selectedCourseObj = collegeCourses.find(c => c.name.trim().toLowerCase() === activeDept.trim().toLowerCase());
+            const { courseName: activeBaseDept, section: activeSection } = parseCourseSectionLabel(activeDept, collegeCourses);
+            const selectedCourseObj = collegeCourses.find(c => c.name.trim().toLowerCase() === activeBaseDept.trim().toLowerCase());
 
             // Helper to match course names without separate parsing
             const matchesCourseName = (studentDeptOrClass: string, courseName: string, courseCode?: string) => {
@@ -21975,9 +21995,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               ...standardSemesters,
               ...subjectsList
                 .filter(s => matchesCollege(s.college_id) && (
-                  matchesCourseName(s.department || "", activeDept, selectedCourseObj?.code) ||
-                  isDeptSubjectMatch(s.department || s.mentor_group, activeDept, selectedCourseObj?.code) ||
-                  (s.mentor_group && matchesCourseName(s.mentor_group, activeDept, selectedCourseObj?.code))
+                  matchesCourseName(s.department || "", activeBaseDept, selectedCourseObj?.code) ||
+                  isDeptSubjectMatch(s.department || s.mentor_group, activeBaseDept, selectedCourseObj?.code) ||
+                  (s.mentor_group && matchesCourseName(s.mentor_group, activeBaseDept, selectedCourseObj?.code))
                 ))
                 .map(s => {
                   const num = (s.semester || "").replace(/\D/g, "");
@@ -21993,7 +22013,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             const finalSemesters = trackerSemesters.length > 0 ? trackerSemesters : standardSemesters;
             const defaultActiveSem = finalSemesters.find(s => {
               return collegeStudents.some(st => {
-                const matchesCourse = matchesCourseName(st.department || st.classGroup || "", activeDept, selectedCourseObj?.code);
+                const matchesCourse = matchesCourseName(st.department || st.classGroup || "", activeBaseDept, selectedCourseObj?.code);
                 return matchesCourse && isSameSemester(st.semester, s);
               });
             }) || finalSemesters[0] || "Semester 2";
@@ -22005,9 +22025,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
             // Step 3: Subjects from DB filtered by dept + semester & ONLY Skill Subjects (with graceful fallback)
             const allDeptSemSubjects = subjectsList.filter(
               s => matchesCollege(s.college_id) &&
-                (matchesCourseName(s.department || "", activeDept, selectedCourseObj?.code) ||
-                  isDeptSubjectMatch(s.department || s.mentor_group, activeDept, selectedCourseObj?.code) ||
-                  (s.mentor_group && matchesCourseName(s.mentor_group, activeDept, selectedCourseObj?.code))) &&
+                (matchesCourseName(s.department || "", activeBaseDept, selectedCourseObj?.code) ||
+                  isDeptSubjectMatch(s.department || s.mentor_group, activeBaseDept, selectedCourseObj?.code) ||
+                  (s.mentor_group && matchesCourseName(s.mentor_group, activeBaseDept, selectedCourseObj?.code))) &&
                 (isSameSemester(s.semester, activeSemester) || !s.semester)
             );
             const skillSubjectObjs = allDeptSemSubjects.filter(s => isSkillSubject(s));
@@ -22020,15 +22040,17 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
             const activeWeek: number | null = typeof camTrackerWeek === "number" ? camTrackerWeek : null;
 
-            // Unified student matcher for selected course and semester
+            // Unified student matcher for selected course, section, and semester
             const matchesCohortStudent = (s: any) => {
               if (s.college_id && activeCollegeId && s.college_id !== activeCollegeId) return false;
+              const sParsed = parseCohort(s.classGroup);
+              if (activeSection && sParsed.section.toUpperCase() !== activeSection) return false;
               const sDept = (s.department || "").trim();
               const sClass = (s.classGroup || "").trim();
-              const inCourse = matchesCourseName(sDept, activeDept, selectedCourseObj?.code) ||
-                matchesCourseName(sClass, activeDept, selectedCourseObj?.code) ||
-                isDeptSubjectMatch(sDept, activeDept, selectedCourseObj?.code) ||
-                isDeptSubjectMatch(sClass, activeDept, selectedCourseObj?.code);
+              const inCourse = matchesCourseName(sDept, activeBaseDept, selectedCourseObj?.code) ||
+                matchesCourseName(sClass, activeBaseDept, selectedCourseObj?.code) ||
+                isDeptSubjectMatch(sDept, activeBaseDept, selectedCourseObj?.code) ||
+                isDeptSubjectMatch(sClass, activeBaseDept, selectedCourseObj?.code);
               if (!inCourse) return false;
 
               if (!activeSemester || activeSemester === "ALL") return true;
