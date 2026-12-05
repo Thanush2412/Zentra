@@ -1204,7 +1204,9 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
     try {
       const parsed = JSON.parse(collegeObj.shift_configs);
       const semKey = getCleanSemesterKey(details.sem);
-      if (semKey && parsed.semesters?.[semKey]?.[currentShift]) {
+      if (semKey && parsed.semester_configs?.[semKey]?.custom_shift_params?.[currentShift]) {
+        activeParams = parsed.semester_configs[semKey].custom_shift_params[currentShift];
+      } else if (semKey && parsed.semesters?.[semKey]?.[currentShift]) {
         activeParams = parsed.semesters[semKey][currentShift]?.custom_shift_params || null;
       }
       if (!activeParams && parsed.custom_shift_params?.[currentShift]) {

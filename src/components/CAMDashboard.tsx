@@ -17102,7 +17102,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               try {
                 const parsed = JSON.parse(activeCollege.shift_configs);
                 const semKey = getCleanSemesterKey(activeSemesterLabel);
-                if (semKey && parsed.semesters?.[semKey]?.[activeShiftLabel]) {
+                if (semKey && parsed.semester_configs?.[semKey]?.custom_shift_params?.[activeShiftLabel]) {
+                  activeParams = parsed.semester_configs[semKey].custom_shift_params[activeShiftLabel];
+                } else if (semKey && parsed.semesters?.[semKey]?.[activeShiftLabel]) {
                   activeParams = parsed.semesters[semKey][activeShiftLabel]?.custom_shift_params || null;
                 }
                 if (!activeParams && parsed.custom_shift_params?.[activeShiftLabel]) {
