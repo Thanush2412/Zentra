@@ -11556,7 +11556,12 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     const matchCourseSec = sec ? activeBatches.find(cg => isBatchCourseMatch(cg) && isBatchSecMatch(cg)) : undefined;
     if (matchCourseSec) return matchCourseSec;
 
-    // 4. Fallback to any batch matching course
+    // 4. If a specific semester/section was requested and no existing batch matched, synthesize a clean target name
+    if (sem) {
+      return sec ? `${course} - ${sem} - Section ${sec}` : `${course} - ${sem}`;
+    }
+
+    // 5. Fallback to any batch matching course
     const matchCourseOnly = activeBatches.find(cg => isBatchCourseMatch(cg));
     return matchCourseOnly || activeBatches[0] || "";
   };
@@ -17466,7 +17471,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               const activeDay = mobileTimetableDay || DAYS[0] || "Monday";
                               const activeTargetSem = timetableSubTab === "view" ? selectedCohortSem : genSelectedSemester;
                               const activeTargetSec = (timetableSubTab === "view" ? selectedCohortSection : genSection || "").trim().toUpperCase();
-                              const matchesSection = (s: any) => !activeTargetSec || String(s.section || "").trim().toUpperCase() === activeTargetSec;
+                              const cohortHasSectionedSlots = collegeSlots.some(
+                                s =>
+                                  (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
+                                  Boolean(s.section && String(s.section).trim())
+                              );
+                              const matchesSection = (s: any) =>
+                                !activeTargetSec ||
+                                String(s.section || "").trim().toUpperCase() === activeTargetSec ||
+                                (!cohortHasSectionedSlots && !String(s.section || "").trim());
                               let slot = collegeSlots.find(
                                 s =>
                                   s.day === activeDay &&
@@ -17559,7 +17572,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         {DAYS.map(day => {
                                           const activeTargetSem = timetableSubTab === "view" ? selectedCohortSem : genSelectedSemester;
                                           const activeTargetSec = (timetableSubTab === "view" ? selectedCohortSection : genSection || "").trim().toUpperCase();
-                                          const matchesSection = (s: any) => !activeTargetSec || String(s.section || "").trim().toUpperCase() === activeTargetSec;
+                                          const cohortHasSectionedSlots = collegeSlots.some(
+                                            s =>
+                                              (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
+                                              Boolean(s.section && String(s.section).trim())
+                                          );
+                                          const matchesSection = (s: any) =>
+                                            !activeTargetSec ||
+                                            String(s.section || "").trim().toUpperCase() === activeTargetSec ||
+                                            (!cohortHasSectionedSlots && !String(s.section || "").trim());
                                           let slot = collegeSlots.find(
                                             s =>
                                               s.day === day &&
