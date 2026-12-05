@@ -7,6 +7,7 @@ import { requireAuth } from "@/lib/authGuard";
 import { generateId } from "@/lib/id";
 import { cacheGet, cacheSet, cacheDel } from "@/lib/simpleCache";
 import { canActOnCollege } from "@/lib/requestScope";
+import { notifyRealtimeEvent } from "@/lib/realtimeServer";
 
 export async function GET(request: Request) {
   try {
@@ -220,6 +221,7 @@ export async function POST(request: Request) {
     );
 
     cacheDel("slots:");
+    notifyRealtimeEvent({ domain: "general", action: "slot_created", collegeId: resolvedCollegeId || undefined });
     return NextResponse.json({
       success: true,
       slot: { id: newId, mentorId, day, time, course, location: cleanLocation }
@@ -346,6 +348,7 @@ export async function DELETE(request: Request) {
       );
 
       cacheDel("slots:");
+      notifyRealtimeEvent({ domain: "general", action: "timetable_cleared", collegeId: collegeId || undefined });
       return NextResponse.json({ success: true, count: matchedSlotIds.length, message: `Successfully cleared ${matchedSlotIds.length} slots for ${classGroup}.` });
     }
 
@@ -387,6 +390,7 @@ export async function DELETE(request: Request) {
     );
 
     cacheDel("slots:");
+    notifyRealtimeEvent({ domain: "general", action: "slot_deleted", collegeId: slotToDelete.college_id || undefined });
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error("API DELETE Slot error:", error);
@@ -581,6 +585,7 @@ export async function PUT(request: Request) {
     );
 
     cacheDel("slots:");
+    notifyRealtimeEvent({ domain: "general", action: "slot_created", collegeId: resolvedCollegeId || undefined });
     return NextResponse.json({ success: true, slot: updatedSlot || null });
   } catch (error: any) {
     console.error("API PUT Slot error:", error);

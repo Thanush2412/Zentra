@@ -23,7 +23,14 @@ const PROTECTED_PAGE_PREFIXES = [
   "/sme",
   "/fee-manager",
   "/l-and-d",
+  "/l-d",
+  "/ld",
+  "/allocator",
   "/hr",
+  "/audit",
+  "/announcements",
+  "/notifications",
+  "/profile",
 ];
 
 /** Endpoints reachable without an active session cookie. */
@@ -33,6 +40,8 @@ const PUBLIC_API_PATHS = new Set<string>([
   "/api/health",
   "/api/student-feedback",
   "/api/auth/me",
+  "/api/auth/device-reset-request",
+  "/api/cron/reminders",
   "/api/data/reference"
   // "/api/realtime" now requires a session (it used to trust ?role= query params).
 ]);
@@ -87,6 +96,13 @@ export const config = {
     "/sme/:path*",
     "/fee-manager/:path*",
     "/l-and-d/:path*",
-    "/hr/:path*"
+    "/l-d/:path*",
+    "/ld/:path*",
+    "/allocator/:path*",
+    "/hr/:path*",
+    "/audit/:path*",
+    "/announcements/:path*",
+    "/notifications/:path*",
+    "/profile/:path*"
   ]
 };

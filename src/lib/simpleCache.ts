@@ -25,6 +25,7 @@ interface CacheEntry {
 }
 
 const store = new Map<string, CacheEntry>();
+const MAX_ENTRIES = 500;
 
 /** Returns cached value if still valid, otherwise null. */
 export function cacheGet(key: string): any | null {
@@ -39,6 +40,10 @@ export function cacheGet(key: string): any | null {
 
 /** Stores value in cache for `ttlSeconds` (default 60). */
 export function cacheSet(key: string, data: any, ttlSeconds = 60): void {
+  if (!store.has(key) && store.size >= MAX_ENTRIES) {
+    const oldest = store.keys().next().value;
+    if (oldest !== undefined) store.delete(oldest);
+  }
   store.set(key, { data, expiresAt: Date.now() + ttlSeconds * 1000 });
 }
 

@@ -3,6 +3,8 @@ export const maxDuration = 60;
 import { NextResponse } from "next/server";
 import { getDb, resolveClassGroupDetails, syncMentorSubjectsAndClasses } from "@/lib/db";
 import { requireAuth } from "@/lib/authGuard";
+import { cacheDel } from "@/lib/simpleCache";
+import { notifyRealtimeEvent } from "@/lib/realtimeServer";
 import { generateId } from "@/lib/id";
 import { canActOnCollege, isUnscopedRole, actorRoleLabel } from "@/lib/requestScope";
 
@@ -310,6 +312,12 @@ export async function POST(request: Request) {
         await syncMentorSubjectsAndClasses(db, s.mentorId, s.course, s.cleanClassGroup);
       }
 
+      cacheDel("slots:");
+      notifyRealtimeEvent({
+        domain: "general",
+        action: "timetable_bulk_updated",
+        collegeId: replace?.collegeId || validSlotsToInsert[0]?.college_id || undefined
+      });
       const addedCount = validSlotsToInsert.length;
       // Authoritative rows for the client (replace mode), so the UI never shows
       // slots that were not saved or ids that do not exist.

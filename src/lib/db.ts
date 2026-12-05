@@ -265,7 +265,7 @@ function inlineQueryParams(sql: string, params?: any[]): string {
  * Concurrency cap for fallback slice execution. Set to 8 to utilize pool bandwidth
  * while preventing pool exhaustion.
  */
-const MULTI_QUERY_CONCURRENCY = 8;
+const MULTI_QUERY_CONCURRENCY = 4;
 
 function isIdempotentDdl(sql: string): boolean {
   const upper = (sql || "").trim().toUpperCase();
