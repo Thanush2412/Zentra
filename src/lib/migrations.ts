@@ -484,7 +484,12 @@ const migrations: Migration[] = [
         "ALTER TABLE mentor_weekly_plans ADD COLUMN start_date VARCHAR(50)",
         "ALTER TABLE mentor_weekly_plans ADD COLUMN end_date VARCHAR(50)",
         "ALTER TABLE mentor_weekly_plans ADD COLUMN sme_remarks TEXT",
-        "ALTER TABLE mentor_weekly_plans ADD COLUMN submission_link TEXT"
+        "ALTER TABLE mentor_weekly_plans ADD COLUMN submission_link TEXT",
+        "ALTER TABLE mentor_weekly_plans ADD COLUMN academic_year VARCHAR(50)",
+        "ALTER TABLE mentor_weekly_plans ADD COLUMN study_year VARCHAR(50)",
+        "ALTER TABLE mentor_weekly_plans ADD COLUMN semester VARCHAR(50)",
+        "ALTER TABLE mentor_weekly_plans ADD COLUMN section VARCHAR(50)",
+        "ALTER TABLE mentor_weekly_plans ADD COLUMN shift VARCHAR(50)"
       ];
       for (const sql of cols) {
         await db.exec(sql).catch(() => {});

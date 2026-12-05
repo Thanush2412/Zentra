@@ -260,113 +260,149 @@ export async function POST(request: Request) {
     await ensureMigration("mentor_weekly_plans");
     const body = await request.json();
 
-    const {
-      id,
-      collegeId,
-      mentorId,
-      mentorName,
-      department,
-      subject,
-      classGroup,
-      weekNumber,
-      startDate = "",
-      endDate = "",
-      unit,
-      topicsPlanned,
-      sessionPlan,
-      learningObjectives,
-      teachingMode = "Offline",
-      materialUrl = "",
-      status = "Submitted",
-      smeRemarks = "",
-      camFeedback = ""
-    } = body;
+    // Support both single-plan and bulk multi-sheet save
+    const isBulk = Array.isArray(body?.plans);
+    const items: any[] = isBulk ? body.plans : [body];
 
-    if (!collegeId || !mentorId || !subject || !classGroup || !weekNumber) {
+    if (items.length === 0) {
       return NextResponse.json(
-        { success: false, message: "Missing required weekly plan fields." },
+        { success: false, message: "No weekly plan items provided." },
         { status: 400 }
       );
     }
 
-    const planId = id || generateId("WP");
-    const nowStr = new Date().toISOString();
-    const effectiveRemarks = smeRemarks || camFeedback || "";
+    const saveOnePlan = async (runner: any, item: any) => {
+      const {
+        id,
+        collegeId,
+        mentorId,
+        mentorName,
+        department,
+        subject,
+        classGroup,
+        weekNumber,
+        startDate = "",
+        endDate = "",
+        unit,
+        topicsPlanned,
+        sessionPlan,
+        learningObjectives,
+        teachingMode = "Offline",
+        materialUrl = "",
+        status = "Submitted",
+        smeRemarks = "",
+        camFeedback = "",
+        academicYear = "",
+        studyYear = "",
+        semester = "",
+        section = "",
+        shift = ""
+      } = item;
 
-    // The overlap preflight and the insert-vs-update existence probe both read this one
-    // table, so they travel as a single round trip. Both feed writes, so a failed slice
-    // aborts: an unreadable conflict check would otherwise let an overlapping plan through.
-    const planFailures: QueryFailure[] = [];
-    const [conflictRows, existingRows] = await db.multiQuery(
-      [
-        startDate && endDate
-          ? {
-              sql: `SELECT id, week_number, start_date, end_date FROM mentor_weekly_plans
-                 WHERE college_id = ? AND mentor_id = ? AND LOWER(TRIM(class_group)) = LOWER(TRIM(?)) AND LOWER(TRIM(subject)) = LOWER(TRIM(?))
-                 AND week_number != ? AND id != ?
-                 AND start_date <= ? AND end_date >= ?
-                 LIMIT 1`,
-              params: [collegeId, mentorId, classGroup, subject, parseInt(String(weekNumber), 10), planId, endDate, startDate],
-            }
-          : { sql: "SELECT 1 WHERE 1=0" },
-        { sql: "SELECT id FROM mentor_weekly_plans WHERE id = ?", params: [planId] },
-      ],
-      planFailures
-    );
-    if (planFailures.length > 0) {
-      return NextResponse.json(
-        { success: false, message: "Could not verify this weekly plan against existing ones. Please try again." },
-        { status: 500 }
+      if (!collegeId || !mentorId || !subject || !classGroup || !weekNumber) {
+        return { error: NextResponse.json({ success: false, message: "Missing required weekly plan fields." }, { status: 400 }) };
+      }
+
+      const planId = id || generateId("WP");
+      const nowStr = new Date().toISOString();
+      const effectiveRemarks = smeRemarks || camFeedback || "";
+
+      const planFailures: QueryFailure[] = [];
+      const [conflictRows, existingRows] = await db.multiQuery(
+        [
+          startDate && endDate
+            ? {
+                sql: `SELECT id, week_number, start_date, end_date FROM mentor_weekly_plans
+                   WHERE college_id = ? AND mentor_id = ? AND LOWER(TRIM(class_group)) = LOWER(TRIM(?)) AND LOWER(TRIM(subject)) = LOWER(TRIM(?))
+                   AND COALESCE(UPPER(TRIM(section)), '') = COALESCE(UPPER(TRIM(?)), '')
+                   AND week_number != ? AND id != ?
+                   AND start_date <= ? AND end_date >= ?
+                   LIMIT 1`,
+                params: [collegeId, mentorId, classGroup, subject, section || "", parseInt(String(weekNumber), 10), planId, endDate, startDate],
+              }
+            : { sql: "SELECT 1 WHERE 1=0" },
+          { sql: "SELECT id FROM mentor_weekly_plans WHERE id = ?", params: [planId] },
+        ],
+        planFailures
       );
+      if (planFailures.length > 0) {
+        return { error: NextResponse.json({ success: false, message: "Could not verify this weekly plan against existing ones. Please try again." }, { status: 500 }) };
+      }
+
+      const conflict = conflictRows[0] || null;
+      if (conflict) {
+        return {
+          error: NextResponse.json(
+            {
+              success: false,
+              message: `Date range (${startDate} to ${endDate}) overlaps with Week ${conflict.week_number} (${conflict.start_date} to ${conflict.end_date}) for ${classGroup}${section ? ` (${section})` : ""}.`
+            },
+            { status: 409 }
+          )
+        };
+      }
+
+      const existing = existingRows[0] || null;
+      const serializedSessionPlan = typeof sessionPlan === "string" ? sessionPlan : JSON.stringify(sessionPlan || []);
+
+      if (existing) {
+        await runner.run(
+          `UPDATE mentor_weekly_plans SET
+            college_id = ?, mentor_id = ?, mentor_name = ?, department = ?,
+            subject = ?, class_group = ?, week_number = ?, start_date = ?, end_date = ?, unit = ?,
+            topics_planned = ?, session_plan = ?, learning_objectives = ?,
+            teaching_mode = ?, material_url = ?, status = ?, sme_remarks = ?, cam_feedback = ?,
+            academic_year = ?, study_year = ?, semester = ?, section = ?, shift = ?, updated_at = ?
+           WHERE id = ?`,
+          collegeId, mentorId, mentorName || "", department || "",
+          subject, classGroup, parseInt(String(weekNumber), 10), startDate, endDate, unit || "",
+          topicsPlanned || "", serializedSessionPlan,
+          learningObjectives || "", teachingMode, materialUrl, status, effectiveRemarks, effectiveRemarks,
+          academicYear || "", studyYear || "", semester || "", section || "", shift || "", nowStr, planId
+        );
+      } else {
+        await runner.run(
+          `INSERT INTO mentor_weekly_plans (
+            id, college_id, mentor_id, mentor_name, department,
+            subject, class_group, week_number, start_date, end_date, unit,
+            topics_planned, session_plan, learning_objectives,
+            teaching_mode, material_url, status, sme_remarks, cam_feedback,
+            academic_year, study_year, semester, section, shift, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          planId, collegeId, mentorId, mentorName || "", department || "",
+          subject, classGroup, parseInt(String(weekNumber), 10), startDate, endDate, unit || "",
+          topicsPlanned || "", serializedSessionPlan,
+          learningObjectives || "", teachingMode, materialUrl, status, effectiveRemarks, effectiveRemarks,
+          academicYear || "", studyYear || "", semester || "", section || "", shift || "", nowStr
+        );
+      }
+
+      const savedPlan = await runner.get("SELECT * FROM mentor_weekly_plans WHERE id = ?", planId);
+      return { plan: savedPlan };
+    };
+
+    if (isBulk) {
+      const savedPlans: any[] = [];
+      for (const item of items) {
+        const res = await saveOnePlan(db, item);
+        if (res.error) return res.error;
+        if (res.plan) savedPlans.push(res.plan);
+      }
+      return NextResponse.json({
+        success: true,
+        message: `Saved ${savedPlans.length} weekly plan(s) successfully.`,
+        count: savedPlans.length,
+        plans: savedPlans
+      });
     }
 
-    const conflict = conflictRows[0] || null;
-    if (conflict) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: `Date range (${startDate} to ${endDate}) overlaps with Week ${conflict.week_number} (${conflict.start_date} to ${conflict.end_date}) for ${classGroup}.`
-        },
-        { status: 409 }
-      );
-    }
-
-    const existing = existingRows[0] || null;
-
-    if (existing) {
-      await db.run(
-        `UPDATE mentor_weekly_plans SET
-          college_id = ?, mentor_id = ?, mentor_name = ?, department = ?,
-          subject = ?, class_group = ?, week_number = ?, start_date = ?, end_date = ?, unit = ?,
-          topics_planned = ?, session_plan = ?, learning_objectives = ?,
-          teaching_mode = ?, material_url = ?, status = ?, sme_remarks = ?, cam_feedback = ?, updated_at = ?
-         WHERE id = ?`,
-        collegeId, mentorId, mentorName || "", department || "",
-        subject, classGroup, parseInt(String(weekNumber), 10), startDate, endDate, unit || "",
-        topicsPlanned || "", typeof sessionPlan === "string" ? sessionPlan : JSON.stringify(sessionPlan || []),
-        learningObjectives || "", teachingMode, materialUrl, status, effectiveRemarks, effectiveRemarks, nowStr, planId
-      );
-    } else {
-      await db.run(
-        `INSERT INTO mentor_weekly_plans (
-          id, college_id, mentor_id, mentor_name, department,
-          subject, class_group, week_number, start_date, end_date, unit,
-          topics_planned, session_plan, learning_objectives,
-          teaching_mode, material_url, status, sme_remarks, cam_feedback, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        planId, collegeId, mentorId, mentorName || "", department || "",
-        subject, classGroup, parseInt(String(weekNumber), 10), startDate, endDate, unit || "",
-        topicsPlanned || "", typeof sessionPlan === "string" ? sessionPlan : JSON.stringify(sessionPlan || []),
-        learningObjectives || "", teachingMode, materialUrl, status, effectiveRemarks, effectiveRemarks, nowStr
-      );
-    }
-
-    const savedPlan = await db.get("SELECT * FROM mentor_weekly_plans WHERE id = ?", planId);
+    const singleRes = await saveOnePlan(db, items[0]);
+    if (singleRes.error) return singleRes.error;
 
     return NextResponse.json({
       success: true,
       message: "Weekly plan saved successfully.",
-      plan: savedPlan
+      plan: singleRes.plan
     });
   } catch (err: any) {
     console.error("POST /api/weekly-plan error:", err);

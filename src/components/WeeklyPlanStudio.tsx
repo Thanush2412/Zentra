@@ -47,6 +47,127 @@ import {
   SlidersHorizontal,
   CalendarDays
 } from "lucide-react";
+
+const ComboDropdown: React.FC<{
+  label: string;
+  values: string[];
+  options: string[];
+  onChange: (vals: string[]) => void;
+  placeholder?: string;
+}> = ({ label, values, options, onChange, placeholder = "Search..." }) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
+
+  const filtered = options.filter(opt =>
+    opt.toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  const toggleOption = (opt: string) => {
+    if (values.includes(opt)) {
+      if (values.length > 1) onChange(values.filter(v => v !== opt));
+    } else {
+      onChange([...values, opt]);
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => setOpen(o => !o)}
+        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(o => !o); } }}
+        className="w-full min-h-[36px] p-1.5 bg-sunken dark:bg-[#181820] border border-slate-200 dark:border-slate-800 inset-shadow-well hover:bg-white dark:hover:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 flex items-center justify-between gap-1.5 cursor-pointer"
+      >
+        <div className="flex flex-wrap items-center gap-1 flex-1 min-w-0">
+          {values.length === 0 ? (
+            <span className="text-slate-400 px-1 truncate">{placeholder}</span>
+          ) : (
+            values.map(val => (
+              <span
+                key={val}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-[11px] font-bold border border-amber-200/80 dark:border-amber-800/60 max-w-[180px]"
+              >
+                <span className="truncate">{val}</span>
+                {values.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`Remove ${val}`}
+                    onClick={e => {
+                      e.stopPropagation();
+                      onChange(values.filter(v => v !== val));
+                    }}
+                    className="hover:text-rose-600 cursor-pointer leading-none"
+                  >
+                    ×
+                  </button>
+                )}
+              </span>
+            ))
+          )}
+        </div>
+        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 shrink-0 mr-1 transition-transform ${open ? "rotate-180" : ""}`} />
+      </div>
+
+      {open && (
+        <div className="absolute z-50 mt-1.5 w-full min-w-[240px] bg-white dark:bg-[#181820] border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden">
+          <div className="p-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 bg-slate-50/70 dark:bg-[#131317]">
+            <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <input
+              type="text"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder={placeholder}
+              autoFocus
+              className="w-full bg-transparent text-xs font-medium text-slate-800 dark:text-slate-100 outline-none"
+            />
+          </div>
+          <div className="max-h-56 overflow-y-auto py-1">
+            {filtered.length === 0 ? (
+              <div className="px-3 py-2 text-[11px] text-slate-400">No matches found</div>
+            ) : (
+              filtered.map(opt => {
+                const isSelected = values.includes(opt);
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => toggleOption(opt)}
+                    className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 font-bold"
+                        : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 font-medium"
+                    }`}
+                  >
+                    <span className="truncate">{opt}</span>
+                    <span className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
+                      isSelected ? "bg-amber-500 border-amber-500 text-white" : "border-slate-300 dark:border-slate-600"
+                    }`}>
+                      {isSelected && <Check className="h-3 w-3" />}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -348,7 +469,43 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
   // Selection state — sequential week purely based on submission history (1, 2, 3...)
   const [selectedWeek, setSelectedWeek] = useState<number>(1);
   const [selectedClass, setSelectedClass] = useState<string>(assignedClasses[0] || "Default Cohort");
+  const [selectedClasses, setSelectedClasses] = useState<string[]>(() => [assignedClasses[0] || "Default Cohort"]);
   const [selectedSubject, setSelectedSubject] = useState<string>(assignedSubjects[0] || "General Subject");
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>(() => [assignedSubjects[0] || "General Subject"]);
+
+  // Sync initial/loaded mentor-handled class & subject once slots or props arrive
+  useEffect(() => {
+    const slotClasses = Array.from(
+      new Set(
+        (slots || [])
+          .filter((s: any) => (!mentorId || s.mentorId === mentorId) && s.classGroup)
+          .map((s: any) => String(s.classGroup).trim())
+      )
+    );
+    const validClasses = slotClasses.length > 0 ? slotClasses : (department ? [department] : []);
+    if (validClasses.length > 0 && (!selectedClass || selectedClass === "Default Cohort" || !validClasses.includes(selectedClass))) {
+      setSelectedClass(validClasses[0]);
+      setSelectedClasses([validClasses[0]]);
+    }
+
+    const activeCls = validClasses.includes(selectedClass) ? selectedClass : validClasses[0];
+    const slotSubjects = Array.from(
+      new Set(
+        (slots || [])
+          .filter((s: any) =>
+            (!mentorId || s.mentorId === mentorId) &&
+            s.course &&
+            (!activeCls || String(s.classGroup).trim() === activeCls)
+          )
+          .map((s: any) => String(s.course).trim())
+      )
+    );
+    const validSubjects = slotSubjects;
+    if (validSubjects.length > 0 && (!selectedSubject || selectedSubject === "General Subject" || !validSubjects.includes(selectedSubject))) {
+      setSelectedSubject(validSubjects[0]);
+      setSelectedSubjects([validSubjects[0]]);
+    }
+  }, [slots, mentorId, department, selectedClass, selectedSubject]);
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [customDatesOverride, setCustomDatesOverride] = useState<boolean>(false);
@@ -879,23 +1036,26 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       wb.creator = mentorName || "FACE Prep E-Campus";
       wb.created = new Date();
 
-      // ── Sheet 1: Weekly Teaching Plan ──
-      const wsPlan = wb.addWorksheet("Weekly Teaching Plan", {
+      // ── Sheet 1: Subject-Based Weekly Teaching Plan ──
+      const rawSheetTitle = `${selectedSubject} - ${selectedClass}`.replace(/[\\/*?:\[\]]/g, " ").trim().slice(0, 31) || "Weekly Teaching Plan";
+      const wsPlan = wb.addWorksheet(rawSheetTitle, {
         views: [{ state: "frozen", xSplit: 0, ySplit: 2 }]
       });
 
-      // Columns: Date | Day Order | Week | Period Slot | Topic Planned * | Description
+      // Columns: Slot ID | Date | Day Order | Week | Period | Period Slot | Topic Planned * | Description
       wsPlan.columns = [
-        { key: "date",      width: 18 },
+        { key: "slotId",    width: 18 },
+        { key: "date",      width: 16 },
         { key: "dayOrder",  width: 14 },
         { key: "week",      width: 12 },
-        { key: "period",    width: 28 },
+        { key: "periodNo",  width: 10 },
+        { key: "period",    width: 26 },
         { key: "topic",     width: 44 },
         { key: "desc",      width: 54 }
       ];
 
       // ── Row 1: Title banner ──
-      wsPlan.mergeCells("A1:F1");
+      wsPlan.mergeCells("A1:H1");
       const titleCell = wsPlan.getCell("A1");
       titleCell.value = `Weekly Teaching Plan  ·  ${selectedSubject}  ·  ${selectedClass}`;
       titleCell.font   = { name: "Calibri", size: 13, bold: true, color: { argb: "FFFFFFFF" } };
@@ -904,7 +1064,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       wsPlan.getRow(1).height = 30;
 
       // ── Row 2: Column headers ──
-      const COLS = ["Date", "Day Order", "Week", "Period Slot", "Topic Planned *", "Description"];
+      const COLS = ["Slot ID", "Date", "Day Order", "Week", "Period", "Period Slot", "Topic Planned *", "Description"];
       const headerRow = wsPlan.getRow(2);
       headerRow.height = 22;
       COLS.forEach((h, ci) => {
@@ -927,11 +1087,15 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
       templateTasks.forEach((t, idx) => {
         const row = wsPlan.getRow(idx + 3);
         row.height = 20;
+        const rowDate = t.date || getDateForDay(t.day, startDate);
+        const dayPeriodNo = templateTasks.slice(0, idx + 1).filter(x => (x.date || getDateForDay(x.day, startDate)) === rowDate).length;
 
         const rowData: (string)[] = [
-          t.date || getDateForDay(t.day, startDate),
+          String((t as any).slotId || ""),
+          rowDate,
           t.dayOrder || "",
           weekLabel,
+          `P${dayPeriodNo}`,
           t.periodSlot || resolvedPeriodSlots[idx % resolvedPeriodSlots.length] || `Period ${idx + 1}`,
           t.topic || "",   // Pre-fills if topic already planned; otherwise blank for mentor entry
           t.objectives || (t as any).description || "" // Pre-fills objectives/description if present
@@ -943,7 +1107,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           const cell = row.getCell(ci + 1);
           cell.value = val;
           cell.font  = { name: "Calibri", size: 10 };
-          cell.alignment = { vertical: "middle", horizontal: ci < 4 ? "center" : "left", wrapText: true };
+          cell.alignment = { vertical: "middle", horizontal: ci < 6 ? "center" : "left", wrapText: true };
           cell.border = {
             top:    { style: "hair", color: { argb: "FFE2E8F0" } },
             bottom: { style: "hair", color: { argb: "FFE2E8F0" } },
@@ -952,7 +1116,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           };
 
           // Editable columns (Topic & Description) → amber tint + italic placeholder hint
-          if (ci >= 4) {
+          if (ci >= 6) {
             cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFBEB" } };
             cell.font = { name: "Calibri", size: 10, italic: true, color: { argb: "FF92400E" } };
           } else {
@@ -1033,14 +1197,15 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
         const XLSX = await import("xlsx");
         const bstr = evt.target?.result;
         const wb = XLSX.read(bstr, { type: "binary" });
-        const sheetName = wb.SheetNames.includes("Weekly Teaching Plan")
-          ? "Weekly Teaching Plan"
-          : wb.SheetNames[0];
-        const ws = wb.Sheets[sheetName];
-
-        // range: 1 → skip row 0 (title banner from ExcelJS template);
-        // row 1 (our "Date / Day Order / Week / Period Slot / Topic / Description" header) becomes keys
-        const rawRows: any[] = XLSX.utils.sheet_to_json(ws, { defval: "", range: 1 });
+        const planSheets = wb.SheetNames.filter(n => !["Info", "Summary"].includes(n));
+        const targetSheetNames = planSheets.length > 0 ? planSheets : [wb.SheetNames[0]];
+        const rawRows: any[] = [];
+        for (const sName of targetSheetNames) {
+          const ws = wb.Sheets[sName];
+          if (!ws) continue;
+          const rows: any[] = XLSX.utils.sheet_to_json(ws, { defval: "", range: 1 });
+          rows.forEach((r) => rawRows.push({ ...r, __sheetName: sName }));
+        }
 
         if (!rawRows || rawRows.length === 0) {
           toast("Uploaded file contains no rows.", "error");
@@ -1049,6 +1214,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
 
         // Compute updates outside setDailyTasks to avoid setState-during-render
         let updateCount = 0;
+        let unmatchedCount = 0;
         const pendingUpdates: { idx: number; topic: string; objectives: string }[] = [];
 
         // We need a snapshot of current tasks to match against — capture it first
@@ -1056,24 +1222,31 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
           const updatedTasks = [...prev];
 
           rawRows.forEach((row) => {
+            const rawSlotId = String(row["Slot ID"] || row["slotId"] || "").trim();
             const rawDate = row["Date"] || row["Date (YYYY-MM-DD)"] || "";
             const dateVal = parseExcelDate(rawDate);
             const periodSlot = String(row["Period Slot"] || "").trim();
+            const topic = String(row["Topic Planned *"] || row["Topic Planned"] || row["Topic"] || "").trim();
+            if (!topic) return;
 
-            if (dateVal && periodSlot) {
-              const matchIdx = updatedTasks.findIndex(t => t.date === dateVal && t.periodSlot === periodSlot);
-              if (matchIdx !== -1) {
-                const topic = String(row["Topic Planned *"] || row["Topic Planned"] || row["Topic"] || "").trim();
-                if (topic) {
-                  updatedTasks[matchIdx] = {
-                    ...updatedTasks[matchIdx],
-                    topic,
-                    objectives: String(row["Description"] || row["Objectives"] || "").trim()
-                  };
-                  updateCount++;
-                  pendingUpdates.push({ idx: matchIdx, topic, objectives: updatedTasks[matchIdx].objectives });
-                }
-              }
+            let matchIdx = -1;
+            if (rawSlotId && dateVal) {
+              matchIdx = updatedTasks.findIndex(t => String((t as any).slotId || "") === rawSlotId && t.date === dateVal);
+            }
+            if (matchIdx === -1 && dateVal && periodSlot) {
+              matchIdx = updatedTasks.findIndex(t => t.date === dateVal && t.periodSlot === periodSlot);
+            }
+
+            if (matchIdx !== -1) {
+              updatedTasks[matchIdx] = {
+                ...updatedTasks[matchIdx],
+                topic,
+                objectives: String(row["Description"] || row["Objectives"] || "").trim()
+              };
+              updateCount++;
+              pendingUpdates.push({ idx: matchIdx, topic, objectives: updatedTasks[matchIdx].objectives });
+            } else {
+              unmatchedCount++;
             }
           });
 
@@ -1082,7 +1255,10 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
 
         // Toast AFTER state update (not inside the updater) — safe from setState-during-render
         setTimeout(() => {
-          toast(`Imported plan successfully (${updateCount} periods updated).`, updateCount > 0 ? "success" : "warning");
+          const msg = unmatchedCount > 0
+            ? `Imported ${updateCount} period(s); ${unmatchedCount} row(s) did not match this week's timetable.`
+            : `Imported plan successfully (${updateCount} periods updated).`;
+          toast(msg, updateCount > 0 ? "success" : "warning");
         }, 0);
 
       } catch (err: any) {
@@ -1463,52 +1639,68 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
         )}
 
         {/* ─── Context Configuration Panel ─── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 pt-3.5 mt-3.5 border-t border-slate-100 items-end">
-          {/* Cohort / Class Group */}
-          <div>
-            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
-              Class / Cohort
-            </label>
-            <select
-              aria-label="Class / Cohort"
-              value={selectedClass}
-              onChange={e => handleClassChange(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[#181820] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
-            >
-              {assignedClasses.length > 0 ? (
-                assignedClasses.map(c => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))
-              ) : (
-                <option value={selectedClass}>{selectedClass}</option>
-              )}
-            </select>
-          </div>
+        <div className="pt-3.5 mt-3.5 border-t border-slate-100 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 items-end">
+          {/* Cohort / Class Group — Multi-Select Combobox (Only Mentor-Handled Classes) */}
+          {(() => {
+            const mentorSlotClasses = Array.from(
+              new Set(
+                (slots || [])
+                  .filter((s: any) => (!mentorId || s.mentorId === mentorId) && s.classGroup)
+                  .map((s: any) => String(s.classGroup).trim())
+              )
+            );
+            const classOptions = mentorSlotClasses;
 
-          {/* Subject */}
-          <div>
-            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
-              Subject
-            </label>
-            <select
-              aria-label="Subject"
-              value={selectedSubject}
-              onChange={e => handleSubjectChange(e.target.value)}
-              className="w-full p-2 bg-sunken dark:bg-[#181820] border border-slate-200 dark:border-slate-800 inset-shadow-well focus:bg-white dark:focus:bg-[#131317] rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-amber-500/80 focus:border-amber-500 cursor-pointer"
-            >
-              {assignedSubjects.length > 0 ? (
-                assignedSubjects.map(s => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))
-              ) : (
-                <option value={selectedSubject}>{selectedSubject}</option>
-              )}
-            </select>
-          </div>
+            const mentorSlotSubjects = Array.from(
+              new Set(
+                (slots || [])
+                  .filter((s: any) =>
+                    (!mentorId || s.mentorId === mentorId) &&
+                    s.course &&
+                    (!selectedClass || String(s.classGroup).trim() === selectedClass)
+                  )
+                  .map((s: any) => String(s.course).trim())
+              )
+            );
+            const subjectOptions = mentorSlotSubjects;
+
+            return (
+              <>
+                <div>
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
+                    Class / Cohort
+                  </label>
+                  <ComboDropdown
+                    label="Class / Cohort"
+                    values={selectedClasses}
+                    options={classOptions}
+                    onChange={vals => {
+                      setSelectedClasses(vals);
+                      if (vals[0] && vals[0] !== selectedClass) handleClassChange(vals[0]);
+                    }}
+                    placeholder="Search class..."
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">
+                    Subject
+                  </label>
+                  <ComboDropdown
+                    label="Subject"
+                    values={selectedSubjects}
+                    options={subjectOptions}
+                    onChange={vals => {
+                      setSelectedSubjects(vals);
+                      if (vals[0] && vals[0] !== selectedSubject) handleSubjectChange(vals[0]);
+                    }}
+                    placeholder="Search subject..."
+                  />
+                </div>
+              </>
+            );
+          })()}
 
           {/* Teaching Dates Popup Trigger */}
           <div>
@@ -1532,6 +1724,7 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
               </span>
             </button>
           </div>
+        </div>
         </div>
 
         {/* ─── Teaching Dates Popup Modal ─── */}
@@ -1777,12 +1970,14 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                   </TableCell>
                 </TableRow>
               ) : (
-                dailyTasks.map((task, idx) => (
+                dailyTasks.map((task, idx) => {
+                  const dayPeriodNum = dailyTasks.slice(0, idx + 1).filter(t => t.date === task.date).length;
+                  return (
                   <TableRow key={idx} className="hover:bg-slate-50/80 transition-colors">
                     {/* # */}
                     <TableCell className="py-2 px-3 text-center">
                       <span className="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-amber-50 text-amber-700 font-black text-[11px] border border-amber-200">
-                        P{idx + 1}
+                        P{dayPeriodNum}
                       </span>
                     </TableCell>
 
@@ -1898,7 +2093,8 @@ export const MentorWeeklyPlanStudio: React.FC<MentorWeeklyPlanStudioProps> = ({
                       </span>
                     </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
