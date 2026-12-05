@@ -1253,11 +1253,6 @@ CREATE TABLE IF NOT EXISTS mentor_weekly_plans (
     sme_remarks TEXT,
     verified_by VARCHAR(255),
     verified_at VARCHAR(100),
-    academic_year VARCHAR(50),
-    study_year VARCHAR(50),
-    semester VARCHAR(50),
-    section VARCHAR(50),
-    shift VARCHAR(50),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
