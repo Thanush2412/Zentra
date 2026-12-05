@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db";
 import { requireRole, apiAuthErrorResponse } from "@/lib/api-auth";
 import { requireAuth } from "@/lib/authGuard";
 import { generateId } from "@/lib/id";
+import { clearDeviceSecurityToggleCache } from "@/lib/deviceSecurity";
 
 export async function GET(request: Request) {
   try {
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
     const settings: Record<string, any> = {
       mailing_enabled: true, // default
       attendance_lock_enabled: true, // default
+      device_security_enabled: true, // default
     };
 
     rows.forEach((row: any) => {
@@ -24,6 +26,8 @@ export async function GET(request: Request) {
         settings.mailing_enabled = row.value === "true" || row.value === "1";
       } else if (row.key === "attendance_lock_enabled") {
         settings.attendance_lock_enabled = row.value === "true" || row.value === "1";
+      } else if (row.key === "device_security_enabled") {
+        settings.device_security_enabled = row.value === "true" || row.value === "1";
       } else {
         settings[row.key] = row.value;
       }
@@ -59,12 +63,18 @@ export async function POST(request: Request) {
       [key, strValue, actorName]
     );
 
+    if (key === "device_security_enabled") {
+      clearDeviceSecurityToggleCache();
+    }
+
     // Write audit log entry
     const auditId = generateId("audit");
     const description = key === "mailing_enabled"
       ? `Global Email Delivery toggled ${strValue === "true" ? "ON (Active)" : "OFF (Disabled)"}`
       : key === "attendance_lock_enabled"
       ? `Attendance Mark Lock toggled ${strValue === "true" ? "ON (Strict Period Enforcement)" : "OFF (Flexible / Direct Past Marking Allowed)"}`
+      : key === "device_security_enabled"
+      ? `Secure Login & Device Signature Enforcement toggled ${strValue === "true" ? "ON (1 Desktop + 1 Mobile Enforced)" : "OFF (Multi-Device Unrestricted)"}`
       : `System setting '${key}' updated to '${strValue}'`;
 
     await db.run(

@@ -2,6 +2,23 @@ import { generateId } from "./id";
 import { roleGrantsSuperAdmin } from "./superadmin";
 import { dispatchSystemNotification } from "./notifications";
 
+const DEVICE_SECURITY_TOGGLE_TTL_MS = Math.max(0, Number(process.env.DEVICE_SECURITY_TOGGLE_TTL_MS || 60000));
+let deviceSecurityToggleCache: { at: number; value: string | null } | null = null;
+
+export function clearDeviceSecurityToggleCache(): void {
+  deviceSecurityToggleCache = null;
+}
+
+async function readDeviceSecurityToggle(db: any): Promise<string | null> {
+  if (deviceSecurityToggleCache && Date.now() - deviceSecurityToggleCache.at < DEVICE_SECURITY_TOGGLE_TTL_MS) {
+    return deviceSecurityToggleCache.value;
+  }
+  const setting = await db.get("SELECT value FROM system_settings WHERE key = 'device_security_enabled'");
+  const value = setting?.value ?? null;
+  deviceSecurityToggleCache = { at: Date.now(), value };
+  return value;
+}
+
 export interface DeviceData {
   deviceSignature?: string | null;
   deviceType?: "desktop" | "mobile";
@@ -40,6 +57,16 @@ export async function checkAndEnforceDeviceAuthorization(
   const isAdmin = user.role === "admin" || user.role === "super_admin" || roleGrantsSuperAdmin(user.role);
   if (isAdmin) {
     return { allowed: true };
+  }
+
+  // 1b. Global Admin Toggle: if disabled in system_settings, allow login without blocking or recording
+  try {
+    const toggle = await readDeviceSecurityToggle(db);
+    if (toggle === "false" || toggle === "0") {
+      return { allowed: true };
+    }
+  } catch (err) {
+    console.warn("[deviceSecurity] failed to read device_security_enabled toggle, enforcing by default:", err);
   }
 
   const deviceType: "desktop" | "mobile" = deviceData.deviceType === "mobile" ? "mobile" : "desktop";
