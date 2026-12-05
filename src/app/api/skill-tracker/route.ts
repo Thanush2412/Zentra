@@ -87,7 +87,7 @@ export async function GET(request: Request) {
     planQuery += " ORDER BY week_number ASC, updated_at DESC LIMIT 1000";
 
     // ── 3. Demo sessions ───────────────────────────────────────────────
-    let demoQuery = "SELECT id, mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, week, status, marks, comments FROM demo_sessions WHERE 1=1";
+    let demoQuery = "SELECT id, mentorId, mentorName, smeId, smeName, dateStr, timeSlot, subject, stream, week, status, marks, comments, college_id FROM demo_sessions WHERE 1=1";
     const demoParams: any[] = [];
     if (mentorId) {
       demoQuery += " AND mentorId = ?";
@@ -163,14 +163,18 @@ export async function GET(request: Request) {
       if (c?.id && c?.name) collegeMap.set(c.id, c.name);
     });
 
-    const subjectTypeMap = new Map<string, string>();
+    const subjectTypeMap = new Map<string, Map<string, Set<string>>>();
     const subjectSemesterMap = new Map<string, string>();
     const subjectDeptMap = new Map<string, string>();
 
     subjectRows.forEach((s: any) => {
       if (s?.name) {
         const k = normalizeTopic(s.name);
-        subjectTypeMap.set(k, s.type || "");
+        if (!subjectTypeMap.has(k)) subjectTypeMap.set(k, new Map());
+        const typeByCollege = subjectTypeMap.get(k)!;
+        const collegeKey = String(s.college_id || "").trim();
+        if (!typeByCollege.has(collegeKey)) typeByCollege.set(collegeKey, new Set());
+        if (s.type) typeByCollege.get(collegeKey)!.add(String(s.type));
         if (s.semester) {
           if (s.college_id) subjectSemesterMap.set(`${k}__${s.college_id}`, s.semester);
           if (!subjectSemesterMap.has(k)) subjectSemesterMap.set(k, s.semester);
@@ -182,14 +186,22 @@ export async function GET(request: Request) {
       }
     });
 
-    const resolveType = (subjectName: string): "Skill" | "Academic" =>
-      deriveSubjectType(subjectName, subjectTypeMap.get(normalizeTopic(subjectName)));
+    const resolveType = (subjectName: string, scopedCollegeId?: string | null): "Skill" | "Academic" => {
+      const byCollege = subjectTypeMap.get(normalizeTopic(subjectName));
+      const scopedTypes = byCollege?.get(String(scopedCollegeId || "").trim());
+      const globalTypes = new Set(Array.from(byCollege?.values() || []).flatMap(types => Array.from(types)));
+      // Use the matching campus catalog first. When a name is shared across campuses,
+      // never let whichever row happened to be returned last decide its type.
+      const types = scopedTypes?.size ? scopedTypes : globalTypes;
+      if (types?.size === 1) return deriveSubjectType(subjectName, Array.from(types)[0]);
+      return deriveSubjectType(subjectName, "");
+    };
 
     // SKILL-ONLY gate: the Skill Development Tracker tracks Skill subjects exclusively.
     // Academic subject plans/demos/clearances must never surface here.
-    const isSkillSubjectName = (subjectName: string): boolean => resolveType(subjectName) === "Skill";
-    const skillDemos = demos.filter(d => isSkillSubjectName(d.subject || ""));
-    const skillClearances = clearances.filter(c => isSkillSubjectName(c.subject));
+    const isSkillSubjectName = (subjectName: string, scopedCollegeId?: string | null): boolean => resolveType(subjectName, scopedCollegeId) === "Skill";
+    const skillDemos = demos.filter(d => isSkillSubjectName(d.subject || "", d.college_id || collegeId));
+    const skillClearances = clearances.filter(c => isSkillSubjectName(c.subject, c.college_id || collegeId));
 
     // ── 8. Build per mentor × subject × week roll-up ───────────────────
     // Group plans by (subject, week)
@@ -245,7 +257,7 @@ export async function GET(request: Request) {
 
       for (const subj of subjForMentor) {
         const subjKey = normalizeTopic(subj);
-        const subjectType = resolveType(subj);
+        const subjectType = resolveType(subj, mentorObj?.college_id || collegeId);
         if (subjectType !== "Skill") continue; // SKILL-ONLY gate
         const weeks: any[] = [];
 

@@ -19,6 +19,7 @@ const normalizeCmTab = (t: string): string => {
   if (t === "academic-tracker") return "academic_tracker";
   if (t === "exams" || t === "marks") return "exams_and_marks";
   if (t === "concern") return "concerns";
+  if (t === "concern" || t === "tickets") return "concerns";
   return t;
 };
 

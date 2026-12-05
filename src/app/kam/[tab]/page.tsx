@@ -11,9 +11,15 @@ const KAMDashboard = dynamic(() => import("@/components/KAMDashboard").then(m =>
   loading: () => <TabPageLoader message="Loading KAM Portfolio…" />
 });
 
+const normalizeKamTab = (t: string): string => {
+  if (t === "schedule") return "timetable";
+  if (t === "approvals" || t === "leave-approvals" || t === "requests") return "handovers";
+  return t;
+};
+
 export default function KAMTabPage() {
   const params = useParams();
-  const routeTab = (params?.tab as string) || "overview";
+  const routeTab = normalizeKamTab((params?.tab as string) || "overview");
   const [activeTab, setActiveTab] = useState<string>(routeTab);
 
   useEffect(() => {

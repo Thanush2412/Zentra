@@ -1294,6 +1294,29 @@ const migrations: Migration[] = [
     }
   },
   {
+    name: "semester_date_configurations",
+    run: async (db) => {
+      await db.exec(`
+        CREATE TABLE IF NOT EXISTS semester_date_configs (
+          id VARCHAR(255) PRIMARY KEY,
+          college_id VARCHAR(255) NOT NULL,
+          course_id VARCHAR(255) NOT NULL,
+          semester INTEGER NOT NULL,
+          academic_year VARCHAR(20) NOT NULL,
+          start_date DATE NOT NULL,
+          end_date DATE NOT NULL,
+          updated_by VARCHAR(255),
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT semester_date_configs_semester_range CHECK (semester BETWEEN 1 AND 8),
+          CONSTRAINT semester_date_configs_dates_order CHECK (end_date >= start_date),
+          CONSTRAINT semester_date_configs_scope_unique UNIQUE (college_id, course_id, semester, academic_year)
+        );
+        CREATE INDEX IF NOT EXISTS idx_semester_date_configs_scope
+          ON semester_date_configs (college_id, course_id, academic_year, semester);
+      `);
+    }
+  },
+  {
     name: "slots_mentor_and_room_index_semester_scoped",
     run: async (db) => {
       await db.exec(`
