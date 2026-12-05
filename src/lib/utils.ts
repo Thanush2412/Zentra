@@ -226,7 +226,7 @@ export function isCohortMatch(c1?: string, c2?: string): boolean {
 
   // Section conflict check: if both specify a section and they differ (e.g. Sec A vs Sec B), do not match
   const extractSec = (s: string) => {
-    const m = s.match(/(?:sec(?:tion)?|sec)\s*([a-z0-9]+)/i);
+    const m = s.match(/(?:sec(?:tion)?|sec)\s*([a-z0-9]+)/i) || s.trim().match(/(?:-\s*|\s)([A-Z])$/);
     return m ? m[1].toUpperCase() : null;
   };
   const sec1 = extractSec(c1);
@@ -676,7 +676,7 @@ export function parseCohort(classGroup?: string): ParsedCohort {
   const courseName = getDeptFromClassGroup(raw);
 
   let section = "";
-  const secMatch = raw.match(/(?:-\s*|\bsec(?:tion)?\s+)([A-Z])$/i) || raw.match(/\b([A-Z])\s*-\s*sem(?:ester)?/i);
+  const secMatch = raw.match(/(?:-\s*|\bsec(?:tion)?\s+)([A-Z])$/i) || raw.match(/\b([A-Z])\s*-\s*sem(?:ester)?/i) || raw.match(/\s([A-Z])$/);
   if (secMatch) {
     section = secMatch[1].toUpperCase();
   }

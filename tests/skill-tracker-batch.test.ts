@@ -124,24 +124,24 @@ describe("GET /api/skill-tracker", () => {
     const body = await res.json();
 
     expect(h.batches).toHaveLength(1);
-    expect(h.batches[0]).toHaveLength(7); // + timetable slots slice
+    expect(h.batches[0]).toHaveLength(8); // + timetable slots + colleges slices
     expect(h.singleReads).toHaveLength(0);
     expect(h.batches[0][0].params).toEqual(["m1", "c1", SUBJECT]);
-    expect(h.batches[0][6].sql).toContain("FROM mentors WHERE id = ?"); // after the slots slice
+    expect(h.batches[0][7].sql).toContain("FROM mentors WHERE id = ?"); // after the slots and colleges slices
     expect(body.success).toBe(true);
     expect(body.mentors).toHaveLength(1);
     expect(body.mentors[0].weeks[0].verdict).toBe("cleared");
     expect(body.summary.cleared).toBe(1);
   });
 
-  it("skips the mentor-roster slice when no scope is requested", async () => {
+  it("loads the unscoped mentor-roster slice when no scope is requested", async () => {
     const res = await get();
     const body = await res.json();
 
     expect(res.status).toBe(200);
     expect(h.batches).toHaveLength(1);
-    expect(h.batches[0]).toHaveLength(6); // + timetable slots slice
-    expect(h.batches[0].some(q => q.sql.includes("FROM mentors"))).toBe(false);
+    expect(h.batches[0]).toHaveLength(8); // + timetable slots + colleges + unscoped mentors slices
+    expect(h.batches[0].some(q => q.sql.includes("FROM mentors ORDER BY name ASC"))).toBe(true);
     expect(body.mentors).toEqual([]);
   });
 

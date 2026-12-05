@@ -17,6 +17,7 @@ export async function GET(request: Request) {
     const collegeId = searchParams.get("college_id") || searchParams.get("collegeId");
     const mentorId = searchParams.get("mentorId");
     const classGroup = searchParams.get("classGroup");
+    const section = searchParams.get("section");
     const day = searchParams.get("day");
     const semester = searchParams.get("semester");
 
@@ -35,6 +36,10 @@ export async function GET(request: Request) {
       sql += " AND classGroup = ?";
       params.push(classGroup);
     }
+    if (section) {
+      sql += " AND UPPER(TRIM(COALESCE(section, ''))) = UPPER(TRIM(?))";
+      params.push(section);
+    }
     if (day) {
       sql += " AND day = ?";
       params.push(day);
@@ -47,7 +52,7 @@ export async function GET(request: Request) {
     sql += " ORDER BY day, time ASC";
 
     // Cache key encodes all filter params — only cache simple college/mentor-scoped reads
-    const cacheKey = `slots:${collegeId ?? ""}:${mentorId ?? ""}:${classGroup ?? ""}:${day ?? ""}:${semester ?? ""}`;
+    const cacheKey = `slots:${collegeId ?? ""}:${mentorId ?? ""}:${classGroup ?? ""}:${section ?? ""}:${day ?? ""}:${semester ?? ""}`;
     const cached = cacheGet(cacheKey);
     if (cached) return NextResponse.json(cached);
     const slots = await db.all(sql, ...params);
@@ -71,7 +76,7 @@ export async function POST(request: Request) {
 
     const db = await getDb();
     const body = await request.json();
-    const { mentorId, day, time, course, location, shift, classGroup, college_id } = body;
+    const { mentorId, day, time, course, location, shift, classGroup, section, college_id } = body;
     const actorName = auth?.user?.name || body.actorName || "System";
     const actorRole = auth?.user?.role || body.actorRole || "User";
     const userRole = (auth?.user?.role || "").toLowerCase();
@@ -96,6 +101,7 @@ export async function POST(request: Request) {
     const cleanLocation = location.trim();
     const activeShift = shift || "general";
     const cleanClassGroup = classGroup ? classGroup.trim() : "";
+    const cleanSection = section ? String(section).trim().toUpperCase() : "";
 
     // The three collision probes and the mentor read all key off body fields only, so
     // they ride one round trip instead of four. The mentor row serves double duty: its
@@ -106,12 +112,12 @@ export async function POST(request: Request) {
         { sql: "SELECT * FROM slots WHERE mentorId = ? AND day = ?", params: [mentorId, day] },
         classGroup
           ? {
-              sql: "SELECT s.*, m.name as mentorName FROM slots s JOIN mentors m ON s.mentorId = m.id WHERE LOWER(s.classGroup) = ? AND s.day = ? AND s.shift = ?" + (college_id ? " AND s.college_id = ?" : ""),
-              params: college_id ? [cleanClassGroup.toLowerCase(), day, activeShift, college_id] : [cleanClassGroup.toLowerCase(), day, activeShift]
+              sql: "SELECT s.*, m.name as \"mentorName\" FROM slots s JOIN mentors m ON s.mentorId = m.id WHERE LOWER(s.classGroup) = ? AND UPPER(TRIM(COALESCE(s.section, ''))) = ? AND s.day = ? AND s.shift = ?" + (college_id ? " AND s.college_id = ?" : ""),
+              params: college_id ? [cleanClassGroup.toLowerCase(), cleanSection, day, activeShift, college_id] : [cleanClassGroup.toLowerCase(), cleanSection, day, activeShift]
             }
           : { sql: "SELECT 1 WHERE 1=0", params: [] },
         {
-          sql: "SELECT s.*, m.name as mentorName FROM slots s LEFT JOIN mentors m ON s.mentorId = m.id WHERE LOWER(s.location) = LOWER(?) AND s.day = ? AND s.shift = ?" + (college_id ? " AND s.college_id = ?" : ""),
+          sql: "SELECT s.*, m.name as \"mentorName\" FROM slots s LEFT JOIN mentors m ON s.mentorId = m.id WHERE LOWER(s.location) = LOWER(?) AND s.day = ? AND s.shift = ?" + (college_id ? " AND s.college_id = ?" : ""),
           params: college_id ? [cleanLocation, day, activeShift, college_id] : [cleanLocation, day, activeShift]
         },
         { sql: "SELECT name, college_id FROM mentors WHERE id = ?", params: [mentorId] }
@@ -128,10 +134,17 @@ export async function POST(request: Request) {
       );
     }
 
+    const resolvedDetails = await resolveClassGroupDetails(db, cleanClassGroup);
+    const department = body.department || resolvedDetails.department;
+    const semester = body.semester || resolvedDetails.semester;
+    const year = body.year || resolvedDetails.year;
+
+    const semMatches = (s: any) => !semester || !s.semester || isSameSemester(s.semester, semester);
+
     // BUG-05: Check overlapping time ranges, not just exact string match
-    const mentorCollision = mentorCollisions.find(s => isTimeSlotOverlap(s.time, time));
-    const classCollision = classCollisions.find(s => isTimeSlotOverlap(s.time, time));
-    const roomCollision = roomCollisions.find(s => isTimeSlotOverlap(s.time, time));
+    const mentorCollision = mentorCollisions.find(s => semMatches(s) && isTimeSlotOverlap(s.time, time));
+    const classCollision = classCollisions.find(s => semMatches(s) && isTimeSlotOverlap(s.time, time));
+    const roomCollision = roomCollisions.find(s => semMatches(s) && isTimeSlotOverlap(s.time, time));
     const mentorName = mentorRows[0]?.name;
 
     // 1. Check Collision: Is this mentor already booked at this day and overlapping time across any shift?
@@ -172,13 +185,8 @@ export async function POST(request: Request) {
 
     const newId = generateId("s");
 
-    const resolvedDetails = await resolveClassGroupDetails(db, cleanClassGroup);
-    const department = body.department || resolvedDetails.department;
-    const semester = body.semester || resolvedDetails.semester;
-    const year = body.year || resolvedDetails.year;
-
     await db.run(
-      "INSERT INTO slots (id, mentorId, day, time, course, location, shift, classGroup, semester, year, department, college_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO slots (id, mentorId, day, time, course, location, shift, classGroup, section, semester, year, department, college_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       newId,
       mentorId,
       day,
@@ -187,6 +195,7 @@ export async function POST(request: Request) {
       cleanLocation,
       activeShift,
       cleanClassGroup,
+      cleanSection || null,
       semester,
       year,
       department,
@@ -395,7 +404,7 @@ export async function PUT(request: Request) {
 
     const db = await getDb();
     const body = await request.json();
-    const { id, mentorId, day, time, course, location, shift, classGroup, college_id } = body;
+    const { id, mentorId, day, time, course, location, shift, classGroup, section, college_id } = body;
     const actorName = auth?.user?.name || body.actorName || "System";
     const actorRole = auth?.user?.role || body.actorRole || "Mentor Header";
     const userRole = (auth?.user?.role || "").toLowerCase();
@@ -408,6 +417,7 @@ export async function PUT(request: Request) {
     const cleanLocation = location.trim();
     const activeShift = shift || "general";
     const cleanClassGroup = classGroup ? classGroup.trim() : "General";
+    const cleanSection = section !== undefined ? String(section || "").trim().toUpperCase() : undefined;
 
     // The existence check, the three collision probes and the incoming mentor name are
     // all keyed off body fields, so they share one round trip. The slot row carries
@@ -415,16 +425,23 @@ export async function PUT(request: Request) {
     const preflightFailures: QueryFailure[] = [];
     const [slotRows, mentorCollisions, classCollisions, roomCollisions, newMentorRows] = await db.multiQuery(
       [
-        { sql: "SELECT s.*, m.name as mentorName FROM slots s LEFT JOIN mentors m ON s.mentorId = m.id WHERE s.id = ?", params: [id] },
+        { sql: "SELECT s.*, m.name as \"mentorName\" FROM slots s LEFT JOIN mentors m ON s.mentorId = m.id WHERE s.id = ?", params: [id] },
         { sql: "SELECT * FROM slots WHERE mentorId = ? AND day = ? AND id != ?", params: [mentorId, day, id] },
         classGroup
           ? {
-              sql: "SELECT s.*, m.name as mentorName FROM slots s JOIN mentors m ON s.mentorId = m.id WHERE LOWER(s.classGroup) = ? AND s.day = ? AND s.shift = ? AND s.id != ?" + (college_id ? " AND s.college_id = ?" : ""),
-              params: college_id ? [cleanClassGroup.toLowerCase(), day, activeShift, id, college_id] : [cleanClassGroup.toLowerCase(), day, activeShift, id]
+              sql: "SELECT s.*, m.name as \"mentorName\" FROM slots s JOIN mentors m ON s.mentorId = m.id WHERE LOWER(s.classGroup) = ? AND s.day = ? AND s.shift = ? AND s.id != ?" + (cleanSection !== undefined ? " AND UPPER(TRIM(COALESCE(s.section, ''))) = ?" : "") + (college_id ? " AND s.college_id = ?" : ""),
+              params: [
+                cleanClassGroup.toLowerCase(),
+                day,
+                activeShift,
+                id,
+                ...(cleanSection !== undefined ? [cleanSection] : []),
+                ...(college_id ? [college_id] : [])
+              ]
             }
           : { sql: "SELECT 1 WHERE 1=0", params: [] },
         {
-          sql: "SELECT s.*, m.name as mentorName FROM slots s LEFT JOIN mentors m ON s.mentorId = m.id WHERE LOWER(s.location) = LOWER(?) AND s.day = ? AND s.shift = ? AND s.id != ?" + (college_id ? " AND s.college_id = ?" : ""),
+          sql: "SELECT s.*, m.name as \"mentorName\" FROM slots s LEFT JOIN mentors m ON s.mentorId = m.id WHERE LOWER(s.location) = LOWER(?) AND s.day = ? AND s.shift = ? AND s.id != ?" + (college_id ? " AND s.college_id = ?" : ""),
           params: college_id ? [cleanLocation, day, activeShift, id, college_id] : [cleanLocation, day, activeShift, id]
         },
         { sql: "SELECT name, college_id FROM mentors WHERE id = ?", params: [mentorId] }
@@ -441,18 +458,13 @@ export async function PUT(request: Request) {
       );
     }
 
-    // BUG-05: Check overlapping time ranges, not just exact string match
-    const mentorCollision = mentorCollisions.find(s => isTimeSlotOverlap(s.time, time));
-    const classCollision = classCollisions.find(s => isTimeSlotOverlap(s.time, time));
-    const roomCollision = roomCollisions.find(s => isTimeSlotOverlap(s.time, time));
-
     // Check if slot exists
     const slotToUpdate = slotRows[0];
     if (!slotToUpdate) {
       return NextResponse.json({ success: false, message: "Slot not found" }, { status: 404 });
     }
 
-    // Enforce slot ownership & campus boundaries (BUG-04)
+    // Enforce slot ownership & campus boundaries (BUG-04) before extra DB reads
     if (userRole === "mentor") {
       const isOwner = slotToUpdate.mentorId === auth?.user?.reference_id || slotToUpdate.mentorId === auth?.user?.id;
       if (!isOwner) {
@@ -466,6 +478,18 @@ export async function PUT(request: Request) {
         return NextResponse.json({ success: false, message: "Unauthorized: You can only edit slots for your assigned campus." }, { status: 403 });
       }
     }
+
+    const resolvedDetails = await resolveClassGroupDetails(db, cleanClassGroup);
+    const department = body.department || resolvedDetails.department;
+    const semester = body.semester || resolvedDetails.semester;
+    const year = body.year || resolvedDetails.year;
+    const effectiveSection = cleanSection !== undefined ? (cleanSection || null) : (slotToUpdate.section ?? null);
+    const semMatches = (s: any) => !semester || !s.semester || isSameSemester(s.semester, semester);
+
+    // BUG-05: Check overlapping time ranges, not just exact string match
+    const mentorCollision = mentorCollisions.find(s => semMatches(s) && isTimeSlotOverlap(s.time, time));
+    const classCollision = classCollisions.find(s => semMatches(s) && isTimeSlotOverlap(s.time, time));
+    const roomCollision = roomCollisions.find(s => semMatches(s) && isTimeSlotOverlap(s.time, time));
 
     if (mentorCollision) {
       return NextResponse.json({
@@ -501,10 +525,8 @@ export async function PUT(request: Request) {
       }
     }
 
-    const { department, semester, year } = await resolveClassGroupDetails(db, cleanClassGroup);
-
     await db.run(
-      "UPDATE slots SET mentorId = ?, day = ?, time = ?, course = ?, location = ?, shift = ?, classGroup = ?, semester = ?, year = ?, department = ?, college_id = ? WHERE id = ?",
+      "UPDATE slots SET mentorId = ?, day = ?, time = ?, course = ?, location = ?, shift = ?, classGroup = ?, section = ?, semester = ?, year = ?, department = ?, college_id = ? WHERE id = ?",
       mentorId,
       day,
       time,
@@ -512,6 +534,7 @@ export async function PUT(request: Request) {
       cleanLocation,
       activeShift,
       cleanClassGroup,
+      effectiveSection,
       semester,
       year,
       department,

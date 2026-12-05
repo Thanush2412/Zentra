@@ -14556,7 +14556,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       genShift,
       genRoom.trim(),
       activeAllocations,
-      true // previewOnly
+      true, // previewOnly
+      genSection.trim().toUpperCase() || undefined
     );
     setGenLoading(false);
 
@@ -14624,7 +14625,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
       genShift,
       genRoom.trim(),
       activeAllocations,
-      false // previewOnly = false, commit to DB
+      false, // previewOnly = false, commit to DB
+      genSection.trim().toUpperCase() || undefined
     );
     setGenLoading(false);
 

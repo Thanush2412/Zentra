@@ -553,7 +553,8 @@ interface AppContextProps {
       weeklyHours: number;
       room?: string;
     }>,
-    previewOnly?: boolean
+    previewOnly?: boolean,
+    section?: string
   ) => Promise<{ 
     success: boolean; 
     message: string; 
@@ -2654,9 +2655,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       weeklyHours: number;
       room?: string;
     }>,
-    previewOnly: boolean = false
+    previewOnly: boolean = false,
+    section?: string
   ) => {
     try {
+      const normSection = (section || "").trim().toUpperCase();
       // ─── Helpers ────────────────────────────────────────────────────────────────
       function shuffleArray<T>(arr: T[]): T[] {
         const a = [...arr];
@@ -2742,10 +2745,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       let lastAllocatedIndex = 0;
 
       for (const { day, time } of allSlotPairs) {
-        // Skip if cohort already has any class at this (day, time) — regardless of shift label
+        // Skip if cohort+section already has any class at this (day, time) — regardless of shift label
         const isCohortBusy =
-          slots.some(s => s.classGroup && s.classGroup.toLowerCase() === classGroup.toLowerCase() && s.day === day && s.time === time) ||
-          generatedSlots.some(s => s.classGroup.toLowerCase() === classGroup.toLowerCase() && s.day === day && s.time === time);
+          slots.some(s =>
+            s.classGroup &&
+            s.classGroup.toLowerCase() === classGroup.toLowerCase() &&
+            (!normSection || String(s.section || "").trim().toUpperCase() === normSection) &&
+            s.day === day &&
+            s.time === time
+          ) ||
+          generatedSlots.some(s =>
+            s.classGroup.toLowerCase() === classGroup.toLowerCase() &&
+            (!normSection || String(s.section || "").trim().toUpperCase() === normSection) &&
+            s.day === day &&
+            s.time === time
+          );
         if (isCohortBusy) continue;
 
         let allocated = false;
@@ -2782,6 +2796,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             location: candidate.room,
             shift,
             classGroup,
+            ...(normSection ? { section: normSection } : {}),
             semester,
             year
           });
@@ -2831,14 +2846,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         body: JSON.stringify({
           slots: generatedSlots,
           actorName,
-          replace: { classGroup, college_id: targetCollegeId }
+          replace: { classGroup, college_id: targetCollegeId, ...(normSection ? { section: normSection } : {}) }
         })
       });
       const data = await res.json();
       if (data.success) {
         const saved: Slot[] = Array.isArray(data.slots) ? data.slots : [];
         setSlots(prev => {
-          const filtered = prev.filter(s => !(s.classGroup && s.classGroup.toLowerCase() === classGroup.toLowerCase() && (!targetCollegeId || s.college_id === targetCollegeId)));
+          const filtered = prev.filter(s => !(
+            s.classGroup &&
+            s.classGroup.toLowerCase() === classGroup.toLowerCase() &&
+            (!normSection || String(s.section || "").trim().toUpperCase() === normSection) &&
+            (!targetCollegeId || s.college_id === targetCollegeId)
+          ));
           return [...filtered, ...saved];
         });
         return { success: true, message: data.message || "Timetable generated successfully.", count: saved.length || data.count || 0, unscheduled };

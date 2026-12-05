@@ -4,14 +4,16 @@ import { NextResponse } from "next/server";
 import { getDb, type QueryFailure } from "@/lib/db";
 import { requireAuth, Role } from "@/lib/authGuard";
 import { generateId } from "@/lib/id";
+import { canActOnCollege } from "@/lib/requestScope";
+import { cacheDel } from "@/lib/simpleCache";
 
 // Courses are campus configuration, and DELETE cascades into slots, mentors,
 // students and their user accounts — so this route is staff-only. Other roles
 // get course lists from the role-scoped /api/data payload.
 const COURSE_CONFIG_ROLES: Role[] = ["admin", "cm", "kam"];
 
-async function requireCourseConfigAccess(request: Request) {
-  return requireAuth(request, { allowedRoles: COURSE_CONFIG_ROLES });
+async function requireCourseConfigAccess(request: Request, checkCsrf = false) {
+  return requireAuth(request, { allowedRoles: COURSE_CONFIG_ROLES, checkCsrf });
 }
 
 // Helper to generate slugs for IDs
@@ -46,7 +48,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   let cleanName = "";
   try {
-    const { errorResponse } = await requireCourseConfigAccess(request);
+    const { auth, errorResponse } = await requireCourseConfigAccess(request, true);
     if (errorResponse) return errorResponse;
 
     const db = await getDb();
@@ -78,6 +80,13 @@ export async function POST(request: Request) {
           message: "college_id is required — the course cannot be assigned to an ambiguous campus."
         }, { status: 400 });
       }
+    }
+
+    if (auth?.user && !(await canActOnCollege(db, auth.user, targetCollegeId))) {
+      return NextResponse.json({
+        success: false,
+        message: "Unauthorized: You can only manage courses for your assigned campus."
+      }, { status: 403 });
     }
 
     // Both probes key off the request body, so they leave as one round trip: the
@@ -381,7 +390,7 @@ export async function POST(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const { errorResponse } = await requireCourseConfigAccess(request);
+    const { auth, errorResponse } = await requireCourseConfigAccess(request, true);
     if (errorResponse) return errorResponse;
 
     const db = await getDb();
@@ -417,6 +426,13 @@ export async function PUT(request: Request) {
     if (!targetCollegeId) {
       const firstCol = await db.get("SELECT id FROM colleges ORDER BY id ASC LIMIT 1");
       targetCollegeId = firstCol?.id || null;
+    }
+
+    if (auth?.user && !(await canActOnCollege(db, auth.user, targetCollegeId))) {
+      return NextResponse.json({
+        success: false,
+        message: "Unauthorized: You can only update courses for your assigned campus."
+      }, { status: 403 });
     }
 
     // Check name uniqueness among other courses in the same college
@@ -535,26 +551,39 @@ export async function PUT(request: Request) {
         );
       }
 
-      // 2. Cascade rename to mentors table
-      await tx.run("UPDATE mentors SET department = ? WHERE department = ?", cleanName, oldName);
+      const campusFilterSql = targetCollegeId ? " AND (college_id = ? OR college_id IS NULL)" : "";
+      const campusFilterArgs = targetCollegeId ? [targetCollegeId] : [];
 
-      // 3. Cascade rename to subjects table
-      await tx.run("UPDATE subjects SET department = ? WHERE department = ?", cleanName, oldName);
+      // 2. Cascade rename to mentors table (scoped by campus)
+      await tx.run(`UPDATE mentors SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
 
-      // 4. Cascade rename to slots table
-      await tx.run("UPDATE slots SET department = ? WHERE department = ?", cleanName, oldName);
-      await tx.run("UPDATE slots SET classgroup = ? WHERE classgroup = ?", cleanName, oldName);
+      // 3. Cascade rename to subjects table (scoped by campus)
+      await tx.run(`UPDATE subjects SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
 
-      // 5. Cascade rename to handover_requests.classGroup where it contains the old department
+      // 4. Cascade rename to slots table (exact & suffixed classGroup, scoped by campus)
+      await tx.run(`UPDATE slots SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
+      await tx.run(`UPDATE slots SET classgroup = ? WHERE classgroup = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
       await tx.run(
-        "UPDATE handover_requests SET classgroup = REPLACE(classgroup, ?, ?) WHERE classgroup LIKE ?",
-        oldName, cleanName, `${oldName}%`
+        `UPDATE slots SET classgroup = REPLACE(classgroup, ?, ?) WHERE classgroup LIKE ?${campusFilterSql}`,
+        oldName, cleanName, `${oldName} - %`, ...campusFilterArgs
       );
 
-      // 6. Cascade rename in students table department & classgroup fields
-      await tx.run("UPDATE students SET department = ? WHERE department = ?", cleanName, oldName);
-      await tx.run("UPDATE students SET classgroup = ? WHERE classgroup = ?", cleanName, oldName);
+      // 5. Cascade rename to handover_requests.classGroup where it contains the old department (scoped by campus)
+      await tx.run(
+        `UPDATE handover_requests SET classgroup = REPLACE(classgroup, ?, ?) WHERE classgroup LIKE ?${campusFilterSql}`,
+        oldName, cleanName, `${oldName}%`, ...campusFilterArgs
+      );
+
+      // 6. Cascade rename in students table department & classgroup fields (scoped by campus)
+      await tx.run(`UPDATE students SET department = ? WHERE department = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
+      await tx.run(`UPDATE students SET classgroup = ? WHERE classgroup = ?${campusFilterSql}`, cleanName, oldName, ...campusFilterArgs);
+      await tx.run(
+        `UPDATE students SET classgroup = REPLACE(classgroup, ?, ?) WHERE classgroup LIKE ?${campusFilterSql}`,
+        oldName, cleanName, `${oldName} - %`, ...campusFilterArgs
+      );
     });
+
+    cacheDel("slots:");
 
     return NextResponse.json({
       success: true,
@@ -605,7 +634,7 @@ function isDeptMatch(name: string, targetName: string, targetId: string): boolea
 
 export async function DELETE(request: Request) {
   try {
-    const { errorResponse } = await requireCourseConfigAccess(request);
+    const { auth, errorResponse } = await requireCourseConfigAccess(request, true);
     if (errorResponse) return errorResponse;
 
     const db = await getDb();
@@ -630,6 +659,12 @@ export async function DELETE(request: Request) {
     // department that exists at two colleges wipes the other campus's slots,
     // students, mentors and subjects. Untagged (NULL) rows keep matching.
     const courseCollegeId: string | null = course?.college_id || null;
+    if (auth?.user && !(await canActOnCollege(db, auth.user, courseCollegeId))) {
+      return NextResponse.json({
+        success: false,
+        message: "Unauthorized: You can only delete courses for your assigned campus."
+      }, { status: 403 });
+    }
     const campusWhere = courseCollegeId ? " WHERE (college_id = ? OR college_id IS NULL)" : "";
     const campusArgs = courseCollegeId ? [courseCollegeId] : [];
 
@@ -660,9 +695,9 @@ export async function DELETE(request: Request) {
         await runInChunks(slotIds, (ph) => `DELETE FROM slots WHERE id IN (${ph})`);
       }
 
-      // Also delete handover_requests where classGroup matches this course (Bug #26 fix)
+      // Also delete handover_requests where classGroup matches this course (Bug #26 fix, scoped by campus)
       // classGroup format: "<CourseName> - SEM X"
-      const allHandovers = await tx.all("SELECT id, classGroup FROM handover_requests");
+      const allHandovers = await tx.all(`SELECT id, classGroup FROM handover_requests${campusWhere}`, ...campusArgs);
       const handoverIdsToDelete = allHandovers
         .filter((h: any) => h.classGroup && isMatch(h.classGroup))
         .map((h: any) => h.id);
@@ -705,9 +740,13 @@ export async function DELETE(request: Request) {
         await runInChunks(subjectIds, (ph) => `DELETE FROM subjects WHERE id IN (${ph})`);
       }
 
-      // 5. Finally delete the course and matching departments table rows
+      // 5. Finally delete the course and matching departments table rows (scoped by campus)
       await tx.run("DELETE FROM courses WHERE id = ?", id);
-      await tx.run("DELETE FROM departments WHERE id = ? OR name = ?", id, courseName);
+      if (courseCollegeId) {
+        await tx.run("DELETE FROM departments WHERE id = ? OR (name = ? AND (college_id = ? OR college_id IS NULL))", id, courseName, courseCollegeId);
+      } else {
+        await tx.run("DELETE FROM departments WHERE id = ? OR name = ?", id, courseName);
+      }
 
       return {
         slots: slotsToDelete.length,
@@ -717,6 +756,7 @@ export async function DELETE(request: Request) {
       };
     });
 
+      cacheDel("slots:");
       const deletedSummary = `Deleted: ${deletedCounts.slots} slots, ${deletedCounts.students} students, ${deletedCounts.mentors} mentors, ${deletedCounts.subjects} subjects.`;
       return NextResponse.json({ success: true, message: `Course and all associated data deleted successfully. ${deletedSummary}`, deletedCounts });
   } catch (error: any) {

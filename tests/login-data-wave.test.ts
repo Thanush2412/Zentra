@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * empty state by its own stable identity. These invariants pin all of that down.
  */
 const root = process.cwd();
-const read = (rel: string) => readFileSync(join(root, rel), "utf8");
+const read = (rel: string) => readFileSync(join(root, rel), "utf8").replace(/\r\n/g, "\n");
 
 function region(src: string, start: string, end: string, where: string): string {
   const a = src.indexOf(start);

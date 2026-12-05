@@ -11,8 +11,14 @@ const ACADEMIC_YEAR = /^\d{4}-\d{4}$/;
 
 function isValidDate(value: unknown): value is string {
   if (typeof value !== "string" || !ISO_DATE.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  const [y, m, d] = value.split("-").map(Number);
+  const parsed = new Date(Date.UTC(y, m - 1, d));
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.getUTCFullYear() === y &&
+    parsed.getUTCMonth() + 1 === m &&
+    parsed.getUTCDate() === d
+  );
 }
 
 function canManageCollege(user: { role: string; college_id?: string | null; isSuperAdmin: boolean }, collegeId: string) {

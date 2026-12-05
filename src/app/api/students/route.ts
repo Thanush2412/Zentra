@@ -6,6 +6,7 @@ import { hashPassword } from "@/lib/auth";
 import { DEFAULT_PASSWORD } from "@/lib/authConfig";
 import { requireAuth } from "@/lib/authGuard";
 import { generateId } from "@/lib/id";
+import { canActOnCollege } from "@/lib/requestScope";
 
 export async function PUT(request: Request) {
   try {
@@ -203,7 +204,7 @@ export async function PUT(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"] });
+    const { auth, errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"], checkCsrf: true });
     if (errorResponse) return errorResponse;
     const db = await getDb();
     const body = await request.json();
@@ -387,7 +388,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const { errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"] });
+    const { auth, errorResponse } = await requireAuth(request, { allowedRoles: ["admin", "cm"], checkCsrf: true });
     if (errorResponse) return errorResponse;
     const db = await getDb();
     const { searchParams } = new URL(request.url);
@@ -428,6 +429,21 @@ export async function DELETE(request: Request) {
     }
 
     const placeholders = cleanIds.map(() => "?").join(",");
+
+    if (auth?.user && auth.user.role !== "admin") {
+      const targetStudents = await db.all(
+        `SELECT id, college_id FROM students WHERE id IN (${placeholders})`,
+        ...cleanIds
+      );
+      for (const st of targetStudents) {
+        if (!(await canActOnCollege(db, auth.user, st.college_id))) {
+          return NextResponse.json(
+            { success: false, message: "Unauthorized: You can only delete students in your assigned campus." },
+            { status: 403 }
+          );
+        }
+      }
+    }
 
     // Atomic batch delete — child tables deleted first to satisfy foreign keys, then users and students
     const statements = [

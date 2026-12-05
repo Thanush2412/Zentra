@@ -98,7 +98,7 @@ describe("bulk slot import round trips", () => {
     expect(insert).toBeDefined();
     const insertedMentors: string[] = [];
     const params = insert!.params;
-    for (let i = 0; i < params.length; i += 12) insertedMentors.push(params[i + 1]);
+    for (let i = 0; i < params.length; i += 13) insertedMentors.push(params[i + 1]);
 
     // m2 (room reused in-upload), m3/m4-style collisions and m5 are all dropped.
     expect(insertedMentors).toEqual(["m1", "m6", "m4"]);
@@ -111,7 +111,7 @@ describe("bulk slot import round trips", () => {
 
     const inserts = h.writes.filter(w => w.sql.includes("INSERT INTO slots"));
     expect(inserts).toHaveLength(1);
-    expect(inserts[0].sql).toContain("VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    expect(inserts[0].sql).toContain("VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
     expect(h.writes.filter(w => w.sql.includes("INSERT INTO audit_logs"))).toHaveLength(1);
   });
 
@@ -128,7 +128,7 @@ describe("bulk slot import round trips", () => {
     try {
       await runImport([{ mentorId: "m6", day: "Friday", time: "09:00 AM - 10:00 AM", course: "SE", location: "R9", classGroup: "G", shift: "general", college_id: "c2" }]);
       const insert = h.writes.find(w => w.sql.includes("INSERT INTO slots"));
-      expect(insert!.params[11]).toBe("c1");
+      expect(insert!.params[12]).toBe("c1");
     } finally {
       authState.user = saved;
     }

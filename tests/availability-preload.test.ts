@@ -231,7 +231,7 @@ describe("reallocation matrix route", () => {
   const routeSource = readFileSync(
     join(process.cwd(), "src/app/api/demo-reallocations/route.ts"),
     "utf8"
-  );
+  ).replace(/\r\n/g, "\n");
 
   it("preloads the availability window once instead of per date × period", () => {
     expect(routeSource).toContain("loadAvailabilityContext(db, { mentorId: demo.mentorId, smeId: demo.smeId");

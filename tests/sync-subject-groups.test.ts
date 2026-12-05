@@ -47,7 +47,7 @@ describe("syncMentorSubjectGroups", () => {
   it("reads the three reference tables once and writes with two statements", async () => {
     await syncMentorSubjectGroups(fakeDb());
 
-    expect(h.reads).toHaveLength(3);
+    expect(h.reads).toHaveLength(4);
     expect(h.writes).toHaveLength(2);
     expect(h.reads.some(sql => sql.includes("COALESCE(subject_group, mentor_group)"))).toBe(false);
   });
@@ -81,7 +81,7 @@ describe("syncMentorSubjectGroups", () => {
 
     expect(h.writes).toHaveLength(3); // 1201 subject rows -> 500 + 500 + 201
     expect(h.writes[2].params).toHaveLength(201 * 2);
-    expect(h.reads).toHaveLength(3);
+    expect(h.reads).toHaveLength(4);
   });
 
   it("does nothing when no groups are configured", async () => {

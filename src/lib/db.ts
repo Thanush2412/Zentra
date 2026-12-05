@@ -1121,7 +1121,8 @@ export async function syncMentorSubjectGroups(db: any) {
       `UPDATE mentors AS m
        SET mentor_group = u.grp, subject_group = u.grp
        FROM (VALUES ${values}) AS u(id, grp)
-       WHERE m.id = u.id`,
+       WHERE m.id = u.id
+         AND (m.mentor_group IS NULL OR m.mentor_group = '' OR m.mentor_group = 'General')`,
       params
     );
   }
