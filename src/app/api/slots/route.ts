@@ -240,6 +240,7 @@ export async function DELETE(request: Request) {
     const id = searchParams.get("id");
     const classGroup = searchParams.get("classGroup");
     const semester = searchParams.get("semester");
+    const section = searchParams.get("section");
     const collegeId = searchParams.get("college_id") || searchParams.get("collegeId") || auth?.user?.college_id;
     const actorName = auth?.user?.name || searchParams.get("actorName") || "System";
     const actorRole = auth?.user?.role || searchParams.get("actorRole") || "User";
@@ -272,9 +273,10 @@ export async function DELETE(request: Request) {
       const normBaseCG = baseCG.replace(/[^a-z0-9]/g, "");
 
       const allSlots = collegeId
-        ? await db.all("SELECT id, classGroup, course, semester, college_id FROM slots WHERE college_id = ?", collegeId)
-        : await db.all("SELECT id, classGroup, course, semester, college_id FROM slots");
+        ? await db.all("SELECT id, classGroup, course, semester, section, college_id FROM slots WHERE college_id = ?", collegeId)
+        : await db.all("SELECT id, classGroup, course, semester, section, college_id FROM slots");
 
+      const cleanSection = (section || "").trim().toUpperCase();
       const matchedSlotIds = allSlots.filter(s => {
         const cg = s.classGroup || (s as any).classgroup;
         if (!cg) return false;
@@ -293,6 +295,10 @@ export async function DELETE(request: Request) {
         );
         if (!matchesCohort) return false;
         if (semester && s.semester && !isSameSemester(s.semester, semester)) return false;
+        if (cleanSection) {
+          const sSec = String(s.section || "").trim().toUpperCase();
+          if (sSec !== cleanSection) return false;
+        }
         return true;
       }).map(s => s.id);
 

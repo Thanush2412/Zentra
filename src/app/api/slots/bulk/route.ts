@@ -57,7 +57,8 @@ export async function POST(request: Request) {
     const replace = body.replace && body.replace.classGroup
       ? {
           classGroup: String(body.replace.classGroup).trim(),
-          collegeId: pinnedCollegeId || String(body.replace.college_id || body.replace.collegeId || "").trim() || null
+          collegeId: pinnedCollegeId || String(body.replace.college_id || body.replace.collegeId || "").trim() || null,
+          section: body.replace.section ? String(body.replace.section).trim().toUpperCase() : null
         }
       : null;
     if (replace && !replace.collegeId) {
@@ -99,14 +100,19 @@ export async function POST(request: Request) {
     const existingSlices = await db.multiQuery(
       [
         {
-          sql: `SELECT id, mentorId, day, time, shift, location, classGroup, college_id FROM slots WHERE ${days.length ? `day IN (${days.map(() => "?").join(",")})` : "1 = 0"}`,
+          sql: `SELECT id, mentorId, day, time, shift, location, classGroup, section, college_id FROM slots WHERE ${days.length ? `day IN (${days.map(() => "?").join(",")})` : "1 = 0"}`,
           params: days,
         },
         replace
-          ? {
-              sql: "SELECT id, day, time, shift FROM slots WHERE college_id = ? AND LOWER(TRIM(classGroup)) = ?",
-              params: [replace.collegeId, replace.classGroup.toLowerCase()],
-            }
+          ? replace.section
+            ? {
+                sql: "SELECT id, day, time, shift FROM slots WHERE college_id = ? AND LOWER(TRIM(classGroup)) = ? AND UPPER(COALESCE(TRIM(section), '')) = ?",
+                params: [replace.collegeId, replace.classGroup.toLowerCase(), replace.section],
+              }
+            : {
+                sql: "SELECT id, day, time, shift FROM slots WHERE college_id = ? AND LOWER(TRIM(classGroup)) = ?",
+                params: [replace.collegeId, replace.classGroup.toLowerCase()],
+              }
           : { sql: "SELECT 1 WHERE 1=0", params: [] },
       ],
       slotFailures
@@ -154,10 +160,11 @@ export async function POST(request: Request) {
     const kamAllowed = new Map<string, boolean>();
 
     for (const slot of slots) {
-      const { mentorId, day, time, course, location, shift, classGroup, college_id, collegeId: slotColId } = slot;
+      const { mentorId, day, time, course, location, shift, classGroup, section, semester: slotSemester, college_id, collegeId: slotColId } = slot;
       const cleanLocation = location?.trim() || "";
       const activeShift = shift || "general";
       const cleanClassGroup = replace ? replace.classGroup : (classGroup ? classGroup.trim() : "General Class");
+      const cleanSection = (replace?.section || (section ? String(section).trim().toUpperCase() : null)) || null;
 
       const mentorObj = mentorCollege.get(mentorId);
       // No more "first college in the table" fallback: a slot whose campus cannot be
@@ -194,9 +201,12 @@ export async function POST(request: Request) {
       }
 
       const cgLower = cleanClassGroup.toLowerCase();
+      const secUpper = (cleanSection || "").toUpperCase();
       const classCollision = sameCollege.find((s) => {
         const cg = s.classGroup || s.classgroup;
-        return cg && String(cg).toLowerCase() === cgLower;
+        if (!cg || String(cg).toLowerCase() !== cgLower) return false;
+        const sSec = String(s.section || "").trim().toUpperCase();
+        return sSec === secUpper;
       });
       if (classCollision) {
         skipped.push({ day, time, course, reason: "class already has a period at this time" });
@@ -219,7 +229,8 @@ export async function POST(request: Request) {
         cleanLocation,
         activeShift,
         cleanClassGroup,
-        semester,
+        section: cleanSection,
+        semester: slotSemester || semester,
         year,
         department,
         collegeId: targetCollegeId
@@ -233,6 +244,7 @@ export async function POST(request: Request) {
         shift: activeShift,
         location: cleanLocation,
         classGroup: cleanClassGroup,
+        section: cleanSection,
         college_id: targetCollegeId
       });
     }
@@ -260,18 +272,18 @@ export async function POST(request: Request) {
         }
         for (const s of toUpdate) {
           await tx.run(
-            `UPDATE slots SET mentorId = ?, course = ?, location = ?, semester = ?, year = ?, department = ? WHERE id = ?`,
-            [s.mentorId, s.course, s.cleanLocation, s.semester, s.year, s.department, s.newId]
+            `UPDATE slots SET mentorId = ?, course = ?, location = ?, semester = ?, year = ?, department = ?, section = ? WHERE id = ?`,
+            [s.mentorId, s.course, s.cleanLocation, s.semester, s.year, s.department, s.section, s.newId]
           );
         }
         for (const chunk of chunkBy(toInsert, INSERT_CHUNK)) {
-          const values = chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
+          const values = chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
           const params = chunk.flatMap((s) => [
             s.newId, s.mentorId, s.day, s.time, s.course, s.cleanLocation,
-            s.activeShift, s.cleanClassGroup, s.semester, s.year, s.department, s.collegeId
+            s.activeShift, s.cleanClassGroup, s.section, s.semester, s.year, s.department, s.collegeId
           ]);
           await tx.run(
-            `INSERT INTO slots (id, mentorId, day, time, course, location, shift, classGroup, semester, year, department, college_id)
+            `INSERT INTO slots (id, mentorId, day, time, course, location, shift, classGroup, section, semester, year, department, college_id)
              VALUES ${values}`,
             params
           );
@@ -302,7 +314,9 @@ export async function POST(request: Request) {
       // Authoritative rows for the client (replace mode), so the UI never shows
       // slots that were not saved or ids that do not exist.
       const savedSlots = replace
-        ? await db.all("SELECT * FROM slots WHERE college_id = ? AND LOWER(TRIM(classGroup)) = ?", [replace.collegeId, replace.classGroup.toLowerCase()])
+        ? replace.section
+          ? await db.all("SELECT * FROM slots WHERE college_id = ? AND LOWER(TRIM(classGroup)) = ? AND UPPER(COALESCE(TRIM(section), '')) = ?", [replace.collegeId, replace.classGroup.toLowerCase(), replace.section])
+          : await db.all("SELECT * FROM slots WHERE college_id = ? AND LOWER(TRIM(classGroup)) = ?", [replace.collegeId, replace.classGroup.toLowerCase()])
         : undefined;
 
       return NextResponse.json({

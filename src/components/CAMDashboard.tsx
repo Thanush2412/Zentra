@@ -9069,7 +9069,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
   // Excel timetable import states
   const [showImportModal, setShowImportModal] = useState(false);
-  const [importPreview, setImportPreview] = useState<{ slots: any[]; warnings: any[]; targetClassGroup?: string; targetShift?: string } | null>(null);
+  const [importPreview, setImportPreview] = useState<{ slots: any[]; warnings: any[]; targetClassGroup?: string; targetShift?: string; targetSemester?: string; targetSection?: string } | null>(null);
   const [isImportSubmitting, setIsImportSubmitting] = useState(false);
 
   // Student Directory & Import States
@@ -13717,14 +13717,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     const fallbackGroup = selectedCohortCourse && selectedCohortSem ? `${selectedCohortCourse} - ${selectedCohortSem}` : (selectedCohortCourse || "");
     const targetGroup = targetGroupArg || (isGenTab ? (genClassGroup || viewerClassGroup || fallbackGroup) : (viewerClassGroup || fallbackGroup));
     const targetSem = isGenTab ? genSelectedSemester : selectedCohortSem;
+    const targetSec = (isGenTab ? genSection : selectedCohortSection || "").trim().toUpperCase();
     if (!targetGroup) {
       toast("Please select a course or cohort name first.", "warning");
       return;
     }
-    const semNotice = targetSem ? ` (${targetSem})` : "";
+    const semNotice = targetSem ? ` (${targetSem}${targetSec ? ` - Section ${targetSec}` : ""})` : (targetSec ? ` (Section ${targetSec})` : "");
     if (await showConfirm({ title: "Clear Timetable", message: `Are you sure you want to delete and clear the timetable for "${targetGroup}"${semNotice}? This will permanently release all scheduled periods for this semester and cannot be undone.`, danger: true, confirmLabel: "Clear Timetable" })) {
       try {
-        const res = await clearTimetable(targetGroup, targetSem);
+        const res = await clearTimetable(targetGroup, targetSem, targetSec || undefined);
         if (res.success) {
           if (res.count === 0) {
             toast(`No timetable slots found to clear for ${targetGroup}${semNotice}.`, "info");
@@ -13748,6 +13749,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     const hasShifts = activeCollege ? activeCollege.has_shifts !== 0 : true;
     const activeShift = isGenTab ? genShift : (hasShifts ? viewerShift : "general");
     const activeSem = isGenTab ? genSelectedSemester : selectedCohortSem;
+    const activeSection = (isGenTab ? genSection : selectedCohortSection || "").trim().toUpperCase();
 
     if (!classGroup) {
       toast("Please select a class group or enter a cohort name first.", "warning");
@@ -14099,6 +14101,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
     const hasShifts = activeCollege ? activeCollege.has_shifts !== 0 : true;
     const activeShift = isGenTab ? genShift : (hasShifts ? viewerShift : "general");
     const activeSem = isGenTab ? genSelectedSemester : selectedCohortSem;
+    const activeSection = (isGenTab ? genSection : selectedCohortSection || "").trim().toUpperCase();
 
     if (!classGroup) {
       toast("Please select a class group or enter a cohort name first.", "warning");
@@ -14201,13 +14204,15 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
               location: mapping.room || genRoom || "LH-101",
               shift: activeShift,
               classGroup: classGroup,
+              section: activeSection || null,
+              semester: activeSem || null,
               college_id: activeCollegeId
             });
           }
         }
 
         const otherSlots = slots.filter(
-          s => s.college_id === activeCollegeId && s.classGroup !== classGroup
+          s => s.college_id === activeCollegeId && !(s.classGroup === classGroup && (!activeSection || String(s.section || "").trim().toUpperCase() === activeSection))
         );
 
         parsedSlots.forEach(ps => {
@@ -14241,7 +14246,9 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
           slots: parsedSlots,
           warnings: validationWarnings,
           targetClassGroup: classGroup,
-          targetShift: activeShift
+          targetShift: activeShift,
+          targetSemester: activeSem,
+          targetSection: activeSection || undefined
         });
         setShowImportModal(true);
 
@@ -14271,7 +14278,7 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
 
     setIsImportSubmitting(true);
     try {
-      const clearRes = await clearTimetable(targetCG);
+      const clearRes = await clearTimetable(targetCG, importPreview.targetSemester, importPreview.targetSection);
       if (!clearRes.success && !clearRes.message?.toLowerCase().includes("no timetable slots found")) {
         toast(`Error clearing old timetable: ${clearRes.message}`, "error");
         setIsImportSubmitting(false);
@@ -17456,13 +17463,16 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                               const time = row.time;
                               const activeDay = mobileTimetableDay || DAYS[0] || "Monday";
                               const activeTargetSem = timetableSubTab === "view" ? selectedCohortSem : genSelectedSemester;
+                              const activeTargetSec = (timetableSubTab === "view" ? selectedCohortSection : genSection || "").trim().toUpperCase();
+                              const matchesSection = (s: any) => !activeTargetSec || String(s.section || "").trim().toUpperCase() === activeTargetSec;
                               let slot = collegeSlots.find(
                                 s =>
                                   s.day === activeDay &&
                                   (s.time === time || isTimeSlotMatch(s.time, time)) &&
                                   (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
                                   (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase() &&
-                                  Boolean(activeTargetSem && s.semester && isSameSemester(s.semester, activeTargetSem))
+                                  Boolean(activeTargetSem && s.semester && isSameSemester(s.semester, activeTargetSem)) &&
+                                  matchesSection(s)
                               );
                               if (!slot && !activeTargetSem) {
                                 slot = collegeSlots.find(
@@ -17470,7 +17480,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                     s.day === activeDay &&
                                     (s.time === time || isTimeSlotMatch(s.time, time)) &&
                                     (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
-                                    (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase()
+                                    (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase() &&
+                                    matchesSection(s)
                                 );
                               }
                               const mentor = slot ? collegeMentors.find(m => m.id === slot.mentorId) : null;
@@ -17545,13 +17556,16 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                         </TableCell>
                                         {DAYS.map(day => {
                                           const activeTargetSem = timetableSubTab === "view" ? selectedCohortSem : genSelectedSemester;
+                                          const activeTargetSec = (timetableSubTab === "view" ? selectedCohortSection : genSection || "").trim().toUpperCase();
+                                          const matchesSection = (s: any) => !activeTargetSec || String(s.section || "").trim().toUpperCase() === activeTargetSec;
                                           let slot = collegeSlots.find(
                                             s =>
                                               s.day === day &&
                                               (s.time === time || isTimeSlotMatch(s.time, time)) &&
                                               (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
                                               (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase() &&
-                                              Boolean(activeTargetSem && s.semester && isSameSemester(s.semester, activeTargetSem))
+                                              Boolean(activeTargetSem && s.semester && isSameSemester(s.semester, activeTargetSem)) &&
+                                              matchesSection(s)
                                           );
                                           if (!slot && !activeTargetSem) {
                                             slot = collegeSlots.find(
@@ -17559,7 +17573,8 @@ export const CAMDashboard: React.FC<CAMDashboardProps> = ({
                                                 s.day === day &&
                                                 (s.time === time || isTimeSlotMatch(s.time, time)) &&
                                                 (s.classGroup === viewerClassGroup || isCohortMatch(s.classGroup, viewerClassGroup)) &&
-                                                (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase()
+                                                (s.shift || "general").toLowerCase() === (hasShifts ? viewerShift : "general").toLowerCase() &&
+                                                matchesSection(s)
                                             );
                                           }
                                           const mentor = slot ? collegeMentors.find(m => m.id === slot.mentorId) : null;
